@@ -22,6 +22,7 @@ _vault_client: Any | None = None
 def _get_settings():
     """Get settings lazily to avoid circular imports."""
     from app.core.config import settings
+
     return settings
 
 
@@ -37,6 +38,7 @@ def _get_vault_client() -> Any | None:
 
     try:
         import hvac
+
         s = _get_settings()
         _vault_client = hvac.Client(
             url=s.VAULT_ADDR,
@@ -76,11 +78,15 @@ class VaultSecretBackend(SecretBackend):
         self.token = token
         self.mount = mount
         self._client = _get_vault_client()
-        self._http_client = httpx.AsyncClient(
-            base_url=self.addr,
-            timeout=10.0,
-            headers={"X-Vault-Token": token, "X-Vault-Request": "true"},
-        ) if not self._client else None
+        self._http_client = (
+            httpx.AsyncClient(
+                base_url=self.addr,
+                timeout=10.0,
+                headers={"X-Vault-Token": token, "X-Vault-Request": "true"},
+            )
+            if not self._client
+            else None
+        )
 
     async def put(self, path: str, values: dict[str, str]) -> None:
         """Write secret to Vault KV v2."""
@@ -95,7 +101,7 @@ class VaultSecretBackend(SecretBackend):
                 return
             except Exception as e:
                 log.error("vault.write_failed", path=path, error=str(e))
-                raise RuntimeError(f"Vault write failed: {e}")
+                raise RuntimeError(f"Vault write failed: {e}") from e
         else:
             # Fallback to HTTP
             response = await self._http_client.post(f"/v1/{self.mount}/data/{path}", json={"data": values})
@@ -117,10 +123,16 @@ class VaultSecretBackend(SecretBackend):
                 return None
             except Exception as e:
                 # Handle 404/NotFound and InvalidPath (secret deleted)
-                if "No secret found" in str(e) or "404" in str(e) or isinstance(e, Exception) and type(e).__module__ == 'hvac.exceptions' and type(e).__name__ == 'InvalidPath':
+                if (
+                    "No secret found" in str(e)
+                    or "404" in str(e)
+                    or isinstance(e, Exception)
+                    and type(e).__module__ == "hvac.exceptions"
+                    and type(e).__name__ == "InvalidPath"
+                ):
                     return None
                 log.error("vault.read_failed", path=path, error=str(e))
-                raise RuntimeError(f"Vault read failed: {e}")
+                raise RuntimeError(f"Vault read failed: {e}") from e
         else:
             # Fallback to HTTP
             response = await self._http_client.get(f"/v1/{self.mount}/data/{path}")
@@ -143,7 +155,7 @@ class VaultSecretBackend(SecretBackend):
                 return
             except Exception as e:
                 log.error("vault.delete_failed", path=path, error=str(e))
-                raise RuntimeError(f"Vault delete failed: {e}")
+                raise RuntimeError(f"Vault delete failed: {e}") from e
         else:
             await self._http_client.delete(f"/v1/{self.mount}/metadata/{path}")
 

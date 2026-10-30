@@ -266,7 +266,7 @@ async def websocket_endpoint(
         for proto in subprotocols.split(","):
             proto = proto.strip()
             if proto.startswith("ofme-auth."):
-                auth_token = proto[len("ofme-auth."):]
+                auth_token = proto[len("ofme-auth.") :]
                 break
 
     # Tertiary: legacy query parameter

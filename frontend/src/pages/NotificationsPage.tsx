@@ -70,6 +70,17 @@ const EMPTY_FORM: NotificationFormState = {
  * MUI Typography.  DOMPurify is applied as defense-in-depth so that any
  * script/iframe/vector embedded in a message cannot execute.
  */
+/**
+ * Force safe `rel` values on links produced by sanitization. DOMPurify releases
+ * differ in whether they expose the `ADD_REL` option, so the hardening is done
+ * with a hook that works on every supported version.
+ */
+DOMPurify.addHook("afterSanitizeAttributes", (node) => {
+  if (node.tagName === "A" && node.getAttribute("target")) {
+    node.setAttribute("rel", "noopener noreferrer");
+  }
+});
+
 function sanitizeMessage(message: string): string {
   return DOMPurify.sanitize(message, {
     ALLOWED_TAGS: ["b", "i", "strong", "em", "u", "br", "code", "pre", "a"],

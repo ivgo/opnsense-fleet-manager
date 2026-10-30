@@ -29,6 +29,53 @@ All notable changes to OPNsense Fleet Manager Enterprise (OFME).
 
 ### Fixed
 
+#### CI pipeline: failing lint, test and manifest jobs repaired
+
+GitHub Actions was red on `main`: Backend Ruff, Frontend ESLint/TypeScript/Vitest,
+OPNsense PHP lint and the Kubernetes/Helm job all failed.
+
+- **Backend lint.** Removed unused `UnitOfWork` locals, logged the intentional
+  Vault secret fallbacks instead of `pass`, added exception chaining in the Vault
+  client, wrapped over-long lines and parsed SAML responses with a hardened
+  parser (`resolve_entities=False`, no DTD, no network) instead of raw `lxml`.
+- **Auth behaviour.** `POST /auth/ldap/login` reports a missing LDAP
+  configuration as `400 bad_request` (was `401`), Entra ID authorize validates
+  its configuration before building the URL, OIDC authorize no longer calls
+  `entra_id()` on the factory function, and the CSRF middleware now enforces the
+  double-submit check only for cookie-authenticated sessions: bearer/API-key
+  requests cannot be forged cross-site. The CSRF cookie is readable by the SPA
+  again (it is not a credential, and the client echoes it in `X-CSRF-Token`).
+- **Frontend.** Removed unused imports, aligned `InventoryPage` with the
+  `DataTable`/`PageHeader`/`StatusChip` contracts, fixed the router import,
+  replaced the unsupported DOMPurify `ADD_REL` option with an
+  `afterSanitizeAttributes` hook, and updated the token-store/login tests to the
+  cookie-based auth model. `npm run lint`, `tsc --noEmit`, `vitest` (28 tests)
+  and `vite build` pass.
+- **OPNsense plugin.** `ConfigSync::localVpnCount()` used `isset()` on the
+  expression `$config->openvpn->openvpn-server`; hyphenated XML elements are now
+  accessed as `$config->openvpn->{'openvpn-server'}` / `{'openvpn-client'}`.
+  Every PHP file passes `php -l` and every XML file passes `xmllint`.
+- **Manifests.** `kubectl apply --dry-run=client` still downloads the server
+  OpenAPI document, so the job could never pass without a cluster. The workflow
+  now validates the rendered chart and namespace with `kubeconform -strict`
+  against the published Kubernetes schemas.
+- **API contract.** Regenerated `api/openapi.yaml` and `api/openapi.json`
+  (230 paths, 310 schemas) and refreshed the traceability documentation.
+
+**Files modified:** `backend/app/api/v1/endpoints/auth.py`,
+`backend/app/api/v1/endpoints/inventory.py`, `backend/app/core/config.py`,
+`backend/app/grpc/client.py`, `backend/app/integrations/saml.py`,
+`backend/app/integrations/vault.py`, `backend/app/models/inventory.py`,
+`backend/app/observability/middleware.py`, `backend/app/services/devices.py`,
+`backend/app/services/report.py`, `backend/tests/test_api_firmware.py`,
+`backend/tests/test_sso.py`, `frontend/src/api/client.ts`,
+`frontend/src/api/tokenStore.test.ts`, `frontend/src/components/StatusChip.tsx`,
+`frontend/src/pages/InventoryPage.tsx`, `frontend/src/pages/LoginPage.test.tsx`,
+`frontend/src/pages/NotificationsPage.tsx`, `frontend/src/router.tsx`,
+`plugin/os-fleet-agent/.../ConfigSync.php`, `.github/workflows/ci.yml`,
+`api/openapi.yaml`, `api/openapi.json`, `docs/REQUIREMENTS_TRACEABILITY.md`,
+`docs/STATE.md`.
+
 #### Frontend nginx: stale upstream IP after container recreation (`frontend/nginx.conf`)
 
 Every `/api/*` and `/ws` request proxied through the web console returned **502

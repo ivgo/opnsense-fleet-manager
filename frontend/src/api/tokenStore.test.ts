@@ -30,26 +30,29 @@ describe("tokenStore", () => {
     window.localStorage.clear();
   });
 
-  it("persists and clears the token pair", () => {
+  it("tracks token expiry and clears the session", () => {
     setTokens("access-token", "refresh-token", 3600);
 
-    expect(getAccessToken()).toBe("access-token");
-    expect(getRefreshToken()).toBe("refresh-token");
+    // Tokens live in HttpOnly cookies; the store only exposes a sentinel.
+    expect(getAccessToken()).toBe("cookie");
+    expect(getRefreshToken()).toBe("cookie");
     expect(getTokens()?.expiresAt).toBeGreaterThan(Date.now());
 
     clearTokens();
     expect(getAccessToken()).toBeNull();
     expect(getRefreshToken()).toBeNull();
     expect(window.localStorage.getItem("ofme.access_token")).toBeNull();
+    expect(window.localStorage.getItem("ofme.access_expires_at")).toBeNull();
   });
 
-  it("rehydrates tokens from localStorage after the memory cache is dropped", () => {
+  it("rehydrates the expiry from localStorage after the memory cache is dropped", () => {
     setTokens("access-token", "refresh-token", 3600);
     resetStoreForTests();
 
     expect(getTokens()).toEqual(
-      expect.objectContaining({ accessToken: "access-token", refreshToken: "refresh-token" }),
+      expect.objectContaining({ accessToken: "cookie", refreshToken: "cookie" }),
     );
+    expect(getTokens()?.expiresAt).toBeGreaterThan(Date.now());
   });
 
   it("stores and clears the tenant override", () => {

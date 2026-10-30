@@ -126,7 +126,8 @@ class DeviceService:
             tags=payload.tags,
             status=DeviceStatus.REGISTERED,
         )
-        # Store credentials – if Vault is enabled we store encrypted values there, otherwise keep envelope-encrypted fields locally.
+        # Store credentials – if Vault is enabled we store encrypted values there,
+        # otherwise keep envelope-encrypted fields locally.
         if payload.api_key and payload.api_secret:
             if settings.VAULT_ENABLED:
                 # Store encrypted credentials in Vault under devices/<device_id>
@@ -141,10 +142,13 @@ class DeviceService:
         # After flush we have device.id – store credentials in Vault if needed.
         if payload.api_key and payload.api_secret and settings.VAULT_ENABLED:
             path = f"devices/{device.id}"  # using numeric ID as path segment
-            await secret_backend().put(path, {
-                "api_key_encrypted": encrypt_secret(payload.api_key),
-                "api_secret_encrypted": encrypt_secret(payload.api_secret),
-            })
+            await secret_backend().put(
+                path,
+                {
+                    "api_key_encrypted": encrypt_secret(payload.api_key),
+                    "api_secret_encrypted": encrypt_secret(payload.api_secret),
+                },
+            )
 
         await self.audit.record(
             action="device.created",
@@ -186,14 +190,18 @@ class DeviceService:
         api_secret = data.pop("api_secret", None)
         for field, value in data.items():
             setattr(device, field, value)
-        # Update credentials – if Vault is enabled we store encrypted values there, otherwise keep envelope-encrypted fields locally.
+        # Update credentials – if Vault is enabled we store encrypted values there,
+        # otherwise keep envelope-encrypted fields locally.
         if api_key and api_secret:
             if settings.VAULT_ENABLED:
                 path = f"devices/{device_id}"
-                await secret_backend().put(path, {
-                    "api_key_encrypted": encrypt_secret(api_key),
-                    "api_secret_encrypted": encrypt_secret(api_secret),
-                })
+                await secret_backend().put(
+                    path,
+                    {
+                        "api_key_encrypted": encrypt_secret(api_key),
+                        "api_secret_encrypted": encrypt_secret(api_secret),
+                    },
+                )
             else:
                 device.api_key_encrypted = encrypt_secret(api_key)
                 device.api_secret_encrypted = encrypt_secret(api_secret)

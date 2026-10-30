@@ -70,7 +70,7 @@ export function InventoryPage() {
   const blockMutation = useMutation({
     mutationFn: (mac: string) => inventoryApi.block(mac),
     onSuccess: (_, mac) => {
-      void queryClient.invalidateQueries({ queryKey: qk.inventory.list(queryParams) });
+      void queryClient.invalidateQueries({ queryKey: qk.inventory.all });
       dispatch(showToast({ message: `Client ${mac} blocked`, severity: "success" }));
     },
     onError: (error: Error) => dispatch(showToast({ message: error.message, severity: "error" })),
@@ -79,7 +79,7 @@ export function InventoryPage() {
   const pauseMutation = useMutation({
     mutationFn: ({ mac, minutes }: { mac: string; minutes: number }) => inventoryApi.pause(mac, minutes),
     onSuccess: (_, { mac }) => {
-      void queryClient.invalidateQueries({ queryKey: qk.inventory.list(queryParams) });
+      void queryClient.invalidateQueries({ queryKey: qk.inventory.all });
       dispatch(showToast({ message: `Client ${mac} paused for ${pauseTarget?.minutes} minutes`, severity: "success" }));
       setPauseTarget(null);
     },
@@ -89,7 +89,7 @@ export function InventoryPage() {
   const unblockMutation = useMutation({
     mutationFn: (mac: string) => inventoryApi.unblock(mac),
     onSuccess: (_, mac) => {
-      void queryClient.invalidateQueries({ queryKey: qk.inventory.list(queryParams) });
+      void queryClient.invalidateQueries({ queryKey: qk.inventory.all });
       dispatch(showToast({ message: `Client ${mac} unblocked`, severity: "success" }));
     },
     onError: (error: Error) => dispatch(showToast({ message: error.message, severity: "error" })),
@@ -205,7 +205,7 @@ export function InventoryPage() {
     <>
       <PageHeader
         title="Client Inventory"
-        subtitle={`Discovering clients via ARP, DHCP, and LLDP`}
+        subtitle="Discovering clients via ARP, DHCP, and LLDP"
         actions={
           <PermissionGate permission="inventory:write">
             <Button variant="contained" startIcon={<BlockIcon />} disabled>

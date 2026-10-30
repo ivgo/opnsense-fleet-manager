@@ -2,16 +2,12 @@
 
 from __future__ import annotations
 
-import uuid
-from datetime import UTC, datetime, timedelta
-
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select
 
 from app.api.deps import SessionDep, TenantDep, require_permissions
 from app.models.inventory import ClientDevice, ClientSource, ClientStatus
 from app.rbac.permissions import P
-from app.repositories import UnitOfWork
 from app.schemas.common import Message
 from app.schemas.operations import ClientDeviceBlock, ClientDeviceOut, ClientDevicePause, VendorInfo
 from app.services.inventory import InventoryService
@@ -53,7 +49,6 @@ async def list_clients(
     limit: int = Query(200, ge=1, le=1000),
 ) -> list[ClientDeviceOut]:
     """List client devices discovered via ARP/DHCP/LLDP."""
-    uow = UnitOfWork(session, tenant_id)
     stmt = select(ClientDevice).where(ClientDevice.tenant_id == tenant_id)
 
     if status:
@@ -100,7 +95,6 @@ async def get_client(
     tenant_id: TenantDep,
 ) -> ClientDeviceOut:
     """Get a single client device by MAC address."""
-    uow = UnitOfWork(session, tenant_id)
     stmt = select(ClientDevice).where(
         ClientDevice.tenant_id == tenant_id,
         ClientDevice.mac_address == mac.upper().replace("-", ":"),

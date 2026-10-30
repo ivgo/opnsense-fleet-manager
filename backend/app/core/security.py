@@ -27,7 +27,9 @@ _hasher = PasswordHasher(time_cost=3, memory_cost=65536, parallelism=4, hash_len
 def _get_settings():
     """Get settings lazily to avoid circular imports."""
     from app.core.config import settings
+
     return settings
+
 
 TokenType = Literal["access", "refresh", "enrollment", "mfa_challenge", "oidc_state", "ws"]
 
@@ -230,7 +232,7 @@ def _get_refresh_pepper() -> bytes:
         # Production MUST set REFRESH_TOKEN_PEPPER explicitly
         if _get_settings().ENVIRONMENT == "production":
             raise ValueError("REFRESH_TOKEN_PEPPER must be set in production")
-        pepper = hashlib.sha256(f"refresh-pepper:{_get_settings().SECRET_KEY}".encode("utf-8")).hexdigest()
+        pepper = hashlib.sha256(f"refresh-pepper:{_get_settings().SECRET_KEY}".encode()).hexdigest()
     return pepper.encode("utf-8")
 
 
@@ -287,7 +289,7 @@ def constant_time_equals(left: str, right: str) -> bool:
 # --------------------------------------------------------------------------- envelope encryption
 def _derive_envelope_key() -> bytes:
     """Derive envelope encryption key from SECRET_KEY (separate from JWT keys)."""
-    return hashlib.sha256(f"envelope:{_get_settings().SECRET_KEY}".encode("utf-8")).digest()
+    return hashlib.sha256(f"envelope:{_get_settings().SECRET_KEY}".encode()).digest()
 
 
 def encrypt_secret(plaintext: str) -> str:
@@ -328,7 +330,7 @@ def decrypt_bytes(blob: bytes, *, aad: bytes = BACKUP_AAD) -> bytes:
 
 def _derive_signing_key() -> bytes:
     """Derive HMAC signing key from SECRET_KEY (separate from JWT and envelope keys)."""
-    return hashlib.sha256(f"signing:{_get_settings().SECRET_KEY}".encode("utf-8")).digest()
+    return hashlib.sha256(f"signing:{_get_settings().SECRET_KEY}".encode()).digest()
 
 
 def sign_payload(payload: bytes) -> str:

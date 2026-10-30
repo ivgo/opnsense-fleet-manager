@@ -21,7 +21,7 @@ from app.core.config import settings
 from app.core.exceptions import AuthenticationError, BadRequestError
 from app.core.security import create_scoped_token, decode_token
 from app.integrations.ldap import ldap_authenticator
-from app.integrations.oidc import oidc_provider
+from app.integrations.oidc import OidcProvider, oidc_provider
 from app.integrations.saml import saml_provider
 from app.models.identity import RefreshToken
 from app.schemas.auth import (
@@ -109,7 +109,9 @@ def _response(outcome: LoginOutcome, response: Response) -> LoginResponse:
             methods=outcome.challenge.methods,
         )
     assert outcome.tokens is not None
-    _set_auth_cookies(response, outcome.tokens.access_token, outcome.tokens.refresh_token, outcome.tokens.expires_in)
+    _set_auth_cookies(
+        response, outcome.tokens.access_token, outcome.tokens.refresh_token, outcome.tokens.expires_in
+    )
     return LoginResponse(
         access_token=outcome.tokens.access_token,
         refresh_token=outcome.tokens.refresh_token,
@@ -146,6 +148,11 @@ async def ldap_login(
     session: SessionDep,
     ip: ClientIP,
 ) -> LoginResponse:
+    """LDAP / Active Directory login."""
+    from app.integrations.ldap import ldap_authenticator
+
+    if not ldap_authenticator.enabled:
+        raise BadRequestError("LDAP authentication is not configured")
     outcome = await AuthService(session).login_ldap(
         username=payload.username,
         password=payload.password,
@@ -349,7 +356,9 @@ async def oidc_authorize(tenant: str | None = None, entra: bool = False) -> Oidc
     if not provider.enabled and not entra:
         raise BadRequestError("OIDC is not configured")
     if entra:
-        provider = oidc_provider.__class__.entra_id()
+        provider = OidcProvider.entra_id()
+        if not provider.enabled:
+            raise BadRequestError("Entra ID is not configured")
     nonce = uuid.uuid4().hex
     state = create_scoped_token(
         subject=f"oidc:{tenant or '-'}",

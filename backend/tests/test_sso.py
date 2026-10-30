@@ -2,13 +2,11 @@
 
 from __future__ import annotations
 
-import os
 import pytest
 from httpx import AsyncClient
 
 from app.core.config import settings
-from tests.conftest import AccountFactory, TenantFactory
-
+from tests.conftest import TenantFactory
 
 pytestmark = pytest.mark.asyncio(loop_scope="session")
 
@@ -55,18 +53,14 @@ class TestLDAPAuth:
 class TestOIDCAuth:
     """OIDC/OAuth2 authentication tests."""
 
-    async def test_oidc_authorize_requires_configuration(
-        self, client: AsyncClient
-    ) -> None:
+    async def test_oidc_authorize_requires_configuration(self, client: AsyncClient) -> None:
         """OIDC authorize returns 400 when OIDC is not configured."""
         response = await client.get("/api/v1/auth/oidc/authorize")
         assert response.status_code == 400
         body = response.json()
         assert body["error"]["code"] == "bad_request"
 
-    async def test_oidc_authorize_returns_authorization_url(
-        self, client: AsyncClient
-    ) -> None:
+    async def test_oidc_authorize_returns_authorization_url(self, client: AsyncClient) -> None:
         """OIDC authorize returns authorization URL when configured."""
         if not settings.OIDC_ISSUER:
             pytest.skip("OIDC_ISSUER not configured - skipping integration test")
@@ -81,6 +75,8 @@ class TestOIDCAuth:
         self, client: AsyncClient, tenant_factory: TenantFactory
     ) -> None:
         """OIDC authorize includes tenant in state."""
+        if not settings.OIDC_ISSUER:
+            pytest.skip("OIDC_ISSUER not configured - skipping integration test")
         tenant = await tenant_factory()
         response = await client.get(f"/api/v1/auth/oidc/authorize?tenant={tenant.slug}")
         assert response.status_code == 200
@@ -98,9 +94,7 @@ class TestOIDCAuth:
         body = response.json()
         assert body["error"]["code"] == "unauthenticated"
 
-    async def test_oidc_callback_rejects_invalid_code(
-        self, client: AsyncClient
-    ) -> None:
+    async def test_oidc_callback_rejects_invalid_code(self, client: AsyncClient) -> None:
         """OIDC callback handles invalid code gracefully."""
         if not settings.OIDC_ISSUER:
             pytest.skip("OIDC_ISSUER not configured - skipping integration test")
@@ -118,27 +112,21 @@ class TestOIDCAuth:
 class TestSAMLAuth:
     """SAML 2.0 authentication tests."""
 
-    async def test_saml_authorize_requires_configuration(
-        self, client: AsyncClient
-    ) -> None:
+    async def test_saml_authorize_requires_configuration(self, client: AsyncClient) -> None:
         """SAML authorize returns 400 when SAML is not configured."""
         response = await client.get("/api/v1/auth/saml/authorize")
         assert response.status_code == 400
         body = response.json()
         assert body["error"]["code"] == "bad_request"
 
-    async def test_saml_metadata_requires_configuration(
-        self, client: AsyncClient
-    ) -> None:
+    async def test_saml_metadata_requires_configuration(self, client: AsyncClient) -> None:
         """SAML metadata returns 400 when SAML is not configured."""
         response = await client.get("/api/v1/auth/saml/metadata")
         assert response.status_code == 400
         body = response.json()
         assert body["error"]["code"] == "bad_request"
 
-    async def test_saml_authorize_returns_redirect_url(
-        self, client: AsyncClient
-    ) -> None:
+    async def test_saml_authorize_returns_redirect_url(self, client: AsyncClient) -> None:
         """SAML authorize returns IdP redirect URL when configured."""
         if not settings.SAML_IDP_ENTITY_ID:
             pytest.skip("SAML_IDP_ENTITY_ID not configured - skipping integration test")
@@ -149,23 +137,20 @@ class TestSAMLAuth:
         assert body["authorization_url"]
         assert body["state"]
 
-    async def test_saml_acs_rejects_invalid_response(
-        self, client: AsyncClient
-    ) -> None:
-        """SAML ACS rejects invalid/missing SAML response."""
+    async def test_saml_acs_rejects_invalid_response(self, client: AsyncClient) -> None:
+        """SAML ACS redirects to the SPA with an error fragment."""
         response = await client.post(
             "/api/v1/auth/saml/acs",
             data={"SAMLResponse": "invalid-base64", "RelayState": ""},
         )
-        assert response.status_code in (400, 401)
+        assert response.status_code == 303
+        assert "#error=" in response.headers["location"]
 
 
 class TestEntraIDAuth:
     """Microsoft Entra ID (Azure AD) authentication tests."""
 
-    async def test_entra_authorize_requires_configuration(
-        self, client: AsyncClient
-    ) -> None:
+    async def test_entra_authorize_requires_configuration(self, client: AsyncClient) -> None:
         """Entra ID authorize returns 400 when not configured."""
         response = await client.get("/api/v1/auth/oidc/authorize?entra=true")
         if not settings.ENTRA_TENANT_ID:
@@ -177,9 +162,7 @@ class TestEntraIDAuth:
             body = response.json()
             assert body["authorization_url"]
 
-    async def test_entra_provider_detection(
-        self, client: AsyncClient
-    ) -> None:
+    async def test_entra_provider_detection(self, client: AsyncClient) -> None:
         """Entra ID provider is detected from configuration."""
         response = await client.get("/api/v1/auth/providers")
         assert response.status_code == 200

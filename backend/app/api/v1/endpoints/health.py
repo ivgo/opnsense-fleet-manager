@@ -114,6 +114,7 @@ async def ready(session: SessionDep, response: Response) -> Readiness:
     # Vault health check
     try:
         from app.integrations.vault import check_vault_health
+
         vault_status = await check_vault_health()
         components["vault"] = ComponentHealth(
             status="up" if vault_status.get("healthy") else "down",

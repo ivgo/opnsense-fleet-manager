@@ -7,7 +7,6 @@ telemetry cycle. All errors are normalised to :class:`UpstreamError`.
 
 from __future__ import annotations
 
-import base64
 import ssl
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -453,7 +452,7 @@ class OpnsenseClient:
                     "type": "mac",
                     "counters": "false",
                     "content": new_content.strip(),
-                    "description": alias_content.get("description", f"Client blocked by OFME inventory"),
+                    "description": alias_content.get("description", "Client blocked by OFME inventory"),
                 },
             )
 
@@ -484,7 +483,7 @@ class OpnsenseClient:
                 "type": "mac",
                 "counters": "false",
                 "content": new_content.strip(),
-                "description": alias_content.get("description", f"Client blocked by OFME inventory"),
+                "description": alias_content.get("description", "Client blocked by OFME inventory"),
             },
         )
 

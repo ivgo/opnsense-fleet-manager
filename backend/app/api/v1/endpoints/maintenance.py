@@ -68,9 +68,7 @@ async def update_window(
     tenant_id: TenantDep,
     principal: CurrentPrincipal,
 ) -> MaintenanceWindowOut:
-    return await MaintenanceWindowService(session, tenant_id, principal.user_id).update(
-        window_id, payload
-    )
+    return await MaintenanceWindowService(session, tenant_id, principal.user_id).update(window_id, payload)
 
 
 @router.delete(

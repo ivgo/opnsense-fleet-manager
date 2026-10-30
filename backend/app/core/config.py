@@ -2,11 +2,16 @@
 
 from __future__ import annotations
 
+import logging
 from functools import lru_cache
 from typing import Literal
 
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# Bootstrap logging only: ``app.core.logging`` imports this module, so we cannot
+# use the structured logger here without creating a circular import.
+log = logging.getLogger("ofme.config")
 
 
 class Settings(BaseSettings):
@@ -32,7 +37,9 @@ class Settings(BaseSettings):
     JWT_ALGORITHM: str = "RS256"
     JWT_PRIVATE_KEY_PATH: str = ""
     JWT_PUBLIC_KEY_PATH: str = ""
-    REFRESH_TOKEN_PEPPER: str = ""  # HMAC pepper for refresh token hashing (generate with: openssl rand -hex 32)
+    REFRESH_TOKEN_PEPPER: str = (
+        ""  # HMAC pepper for refresh token hashing (generate with: openssl rand -hex 32)
+    )
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7
     PASSWORD_MIN_LENGTH: int = 12
@@ -219,11 +226,9 @@ class Settings(BaseSettings):
         return mapping
 
 
-import asyncio
-import os
-
 # Lazy-loaded Vault secrets - loaded once at startup
 _vault_secrets_loaded = False
+
 
 @lru_cache(maxsize=1)
 def get_settings() -> Settings:
@@ -239,6 +244,7 @@ def get_settings() -> Settings:
         # This avoids asyncio.run() issues during uvicorn startup
         try:
             import hvac
+
             client = hvac.Client(
                 url=cfg.VAULT_ADDR,
                 token=cfg.VAULT_TOKEN if cfg.VAULT_TOKEN else None,
@@ -258,8 +264,9 @@ def get_settings() -> Settings:
                         val = next(iter(values.values()), None)
                         if val:
                             cfg.SECRET_KEY = val
-                except Exception:
-                    pass  # Secret not found, keep default
+                except Exception as exc:
+                    # Optional secret: missing path/permission keeps the environment value.
+                    log.debug("Vault SECRET_KEY lookup failed for %s: %s", cfg.VAULT_SECRET_KEY_PATH, exc)
 
             # REFRESH_TOKEN_PEPPER
             if cfg.VAULT_REFRESH_PEPPER_PATH:
@@ -273,8 +280,12 @@ def get_settings() -> Settings:
                         val = next(iter(values.values()), None)
                         if val:
                             cfg.REFRESH_TOKEN_PEPPER = val
-                except Exception:
-                    pass
+                except Exception as exc:
+                    log.debug(
+                        "Vault REFRESH_TOKEN_PEPPER lookup failed for %s: %s",
+                        cfg.VAULT_REFRESH_PEPPER_PATH,
+                        exc,
+                    )
 
             # DATABASE password
             if cfg.VAULT_DB_PASSWORD_PATH:
@@ -288,13 +299,17 @@ def get_settings() -> Settings:
                         val = next(iter(values.values()), None)
                         if val:
                             # Replace password in DATABASE_URL
-                            parts = cfg.DATABASE_URL.split('@')
+                            parts = cfg.DATABASE_URL.split("@")
                             if len(parts) == 2:
                                 cred, rest = parts
-                                user = cred.split(':')[1].split('//')[1]
+                                user = cred.split(":")[1].split("//")[1]
                                 cfg.DATABASE_URL = f"postgresql+asyncpg://{user}:{val}@{rest}"
-                except Exception:
-                    pass
+                except Exception as exc:
+                    log.debug(
+                        "Vault database password lookup failed for %s: %s",
+                        cfg.VAULT_DB_PASSWORD_PATH,
+                        exc,
+                    )
 
             # MinIO password
             if cfg.VAULT_MINIO_PASSWORD_PATH:
@@ -308,12 +323,16 @@ def get_settings() -> Settings:
                         val = next(iter(values.values()), None)
                         if val:
                             cfg.S3_SECRET_KEY = val
-                except Exception:
-                    pass
+                except Exception as exc:
+                    log.debug(
+                        "Vault MinIO password lookup failed for %s: %s",
+                        cfg.VAULT_MINIO_PASSWORD_PATH,
+                        exc,
+                    )
         except ImportError:
-            pass  # hvac not installed, skip Vault loading
-        except Exception:
-            pass  # Vault not accessible, skip
+            log.debug("hvac is not installed; skipping Vault secret loading")
+        except Exception as exc:
+            log.warning("Vault secret loading failed, using environment values: %s", exc)
 
         _vault_secrets_loaded = True
     return cfg

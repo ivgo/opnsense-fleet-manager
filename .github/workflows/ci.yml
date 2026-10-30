@@ -217,18 +217,22 @@ jobs:
         with:
           version: v3.16.4
 
-      - uses: azure/setup-kubectl@v4
-        with:
-          version: v1.31.4
-
       - name: helm lint
         run: helm lint deploy/helm/ofme
 
       - name: helm template
         run: helm template ofme deploy/helm/ofme --namespace ofme > /tmp/rendered.yaml
 
-      - name: kubectl client validation
-        run: kubectl apply --dry-run=client -f /tmp/rendered.yaml -f deploy/k8s/namespace.yaml
+      - name: Validate manifests against Kubernetes schemas
+        # `kubectl apply --dry-run=client` still fetches the server OpenAPI
+        # document, so it cannot run without a live API server. kubeconform
+        # validates strictly against the published Kubernetes schemas offline.
+        run: |
+          docker run --rm \
+            -v /tmp:/manifests \
+            -v "$PWD:/work" \
+            ghcr.io/yannh/kubeconform:v0.6.7 \
+            -strict -summary /manifests/rendered.yaml /work/deploy/k8s/namespace.yaml
 
       - name: promtool check
         run: |

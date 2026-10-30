@@ -38,9 +38,7 @@ def window_matches(window: MaintenanceWindow, device: Device) -> bool:
     return False
 
 
-def is_silenced(
-    windows: list[MaintenanceWindow], device: Device, *, notifications: bool = False
-) -> bool:
+def is_silenced(windows: list[MaintenanceWindow], device: Device, *, notifications: bool = False) -> bool:
     """True when an active window suppresses alerts (or just notifications)."""
     for window in windows:
         if not window.enabled:
@@ -56,9 +54,7 @@ def is_silenced(
 
 def _as_out(window: MaintenanceWindow, now: datetime) -> MaintenanceWindowOut:
     data = MaintenanceWindowOut.model_validate(window)
-    return data.model_copy(
-        update={"active": window.enabled and window.starts_at <= now < window.ends_at}
-    )
+    return data.model_copy(update={"active": window.enabled and window.starts_at <= now < window.ends_at})
 
 
 class MaintenanceWindowService:
@@ -113,9 +109,7 @@ class MaintenanceWindowService:
         await self.session.commit()
         return _as_out(window, datetime.now(UTC))
 
-    async def update(
-        self, window_id: uuid.UUID, payload: MaintenanceWindowUpdate
-    ) -> MaintenanceWindowOut:
+    async def update(self, window_id: uuid.UUID, payload: MaintenanceWindowUpdate) -> MaintenanceWindowOut:
         window = await self.uow.maintenance.get_or_404(window_id)
         data = payload.model_dump(exclude_unset=True)
         if "target_ids" in data and data["target_ids"] is not None:

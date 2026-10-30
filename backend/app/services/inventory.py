@@ -89,7 +89,9 @@ class InventoryIngestService:
         seen: dict[str, dict] = {}
         for client in clients:
             mac = client["mac_address"]
-            if mac not in seen or self._source_priority(client["source"]) > self._source_priority(seen[mac]["source"]):
+            if mac not in seen or self._source_priority(client["source"]) > self._source_priority(
+                seen[mac]["source"]
+            ):
                 seen[mac] = client
 
         # Upsert each unique client

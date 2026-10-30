@@ -126,7 +126,13 @@ async def test_firmware_status_reports_missing_credentials(
     tenant = await tenant_factory()
     admin = await account_factory(tenant, role=RoleName.ADMIN)
     headers = await _login(client, admin)
-    device = (await client.post("/api/v1/devices", headers=headers, json={"name": "fw-no-creds"})).json()
+    device = (
+        await client.post(
+            "/api/v1/devices",
+            headers=headers,
+            json={"name": "fw-no-creds", "ip_address": "192.0.2.41"},
+        )
+    ).json()
 
     response = await client.get(f"/api/v1/devices/{device['id']}/firmware/status", headers=headers)
     assert response.status_code == 400

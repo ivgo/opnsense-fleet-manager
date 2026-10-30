@@ -1192,11 +1192,11 @@ final class ConfigSync
         if (isset($config->ipsec->phase1)) {
             $count += count($config->ipsec->phase1);
         }
-        if (isset($config->openvpn->openvpn-server)) {
-            $count += count($config->openvpn->openvpn-server);
+        if (isset($config->openvpn->{'openvpn-server'})) {
+            $count += count($config->openvpn->{'openvpn-server'});
         }
-        if (isset($config->openvpn->openvpn-client)) {
-            $count += count($config->openvpn->openvpn-client);
+        if (isset($config->openvpn->{'openvpn-client'})) {
+            $count += count($config->openvpn->{'openvpn-client'});
         }
         if (isset($config->installedpackages->wireguard->server->servers)) {
             $count += count($config->installedpackages->wireguard->server->servers);

@@ -120,12 +120,9 @@ class BulkDeviceService:
         if payload.action == "maintenance_on":
             minutes = int(payload.params.get("duration_minutes") or 60)
             now = datetime.now(UTC)
-            window = await MaintenanceWindowService(
-                self.session, self.tenant_id, self.actor_id
-            ).create(
+            window = await MaintenanceWindowService(self.session, self.tenant_id, self.actor_id).create(
                 MaintenanceWindowCreate(
-                    name=payload.params.get("name")
-                    or f"Bulk maintenance {now:%Y-%m-%d %H:%M}",
+                    name=payload.params.get("name") or f"Bulk maintenance {now:%Y-%m-%d %H:%M}",
                     description=payload.params.get("description"),
                     starts_at=now,
                     ends_at=now + timedelta(minutes=minutes),
@@ -155,9 +152,7 @@ class BulkDeviceService:
                 window.enabled = False
                 disabled.add(str(window.id))
         await self.session.flush()
-        message = (
-            f"Disabled {len(disabled)} maintenance window(s)" if disabled else "No active window"
-        )
+        message = f"Disabled {len(disabled)} maintenance window(s)" if disabled else "No active window"
         results.extend(
             BulkDeviceResult(
                 device_id=device.id,
@@ -217,9 +212,7 @@ class BulkDeviceService:
                 backup = await service.create_backup(device_id, notes="Bulk backup")
             except Exception as exc:  # noqa: BLE001 - report per device, keep the batch going
                 results.append(
-                    BulkDeviceResult(
-                        device_id=device_id, name=device.name, status="failed", message=str(exc)
-                    )
+                    BulkDeviceResult(device_id=device_id, name=device.name, status="failed", message=str(exc))
                 )
                 continue
             results.append(
@@ -305,9 +298,7 @@ class BulkDeviceService:
 
         sites, _ = await self.uow.sites.list(size=1000)
         site_by_name = {site.name.lower(): site.id for site in sites}
-        site_by_code = {
-            str(site.code).lower(): site.id for site in sites if getattr(site, "code", None)
-        }
+        site_by_code = {str(site.code).lower(): site.id for site in sites if getattr(site, "code", None)}
         service = DeviceService(self.session, self.tenant_id, self.actor_id)
         created = skipped = 0
         errors: list[CsvImportError] = []

@@ -1,6 +1,8 @@
 """Inventory models for client devices discovered via ARP/DHCP/LLDP.
 
-These models are independent of the existing Device model – they represent *endpoint* devices that are not managed OPNsense firewalls but are observed on the network.
+These models are independent of the existing Device model – they represent
+*endpoint* devices that are not managed OPNsense firewalls but are observed on
+the network.
 """
 
 from __future__ import annotations
@@ -9,7 +11,8 @@ import uuid
 from datetime import datetime
 from enum import Enum
 
-from sqlalchemy import Column, DateTime, Enum as SAEnum, String, ForeignKey, Index
+from sqlalchemy import Column, DateTime, ForeignKey, Index, String
+from sqlalchemy import Enum as SAEnum
 from sqlalchemy.dialects.postgresql import UUID
 
 from app.db.base import Base

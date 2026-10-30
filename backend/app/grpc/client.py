@@ -13,7 +13,6 @@ Security
 
 from __future__ import annotations
 
-import asyncio
 from pathlib import Path
 
 import grpc
@@ -94,11 +93,10 @@ async def call_get_device(device_id: str, tenant_id: str) -> fleet_pb2.DeviceInf
     if stub is None:
         return None
     try:
-        response = await stub.GetDevice(
+        return await stub.GetDevice(
             fleet_pb2.GetDeviceRequest(device_id=device_id, tenant_id=tenant_id),
             metadata=_inject_token([]),
         )
-        return response
     except grpc.aio.AioRpcError as exc:
         log.error("grpc.call_failed", method="GetDevice", code=exc.code().name, error=str(exc))
         raise
@@ -116,7 +114,7 @@ async def call_list_devices(
     if stub is None:
         return None
     try:
-        response = await stub.ListDevices(
+        return await stub.ListDevices(
             fleet_pb2.ListDevicesRequest(
                 tenant_id=tenant_id,
                 page=page,
@@ -126,7 +124,6 @@ async def call_list_devices(
             ),
             metadata=_inject_token([]),
         )
-        return response
     except grpc.aio.AioRpcError as exc:
         log.error("grpc.call_failed", method="ListDevices", code=exc.code().name, error=str(exc))
         raise
@@ -138,11 +135,10 @@ async def call_get_fleet_summary(tenant_id: str) -> fleet_pb2.FleetSummary | Non
     if stub is None:
         return None
     try:
-        response = await stub.GetFleetSummary(
+        return await stub.GetFleetSummary(
             fleet_pb2.GetFleetSummaryRequest(tenant_id=tenant_id),
             metadata=_inject_token([]),
         )
-        return response
     except grpc.aio.AioRpcError as exc:
         log.error("grpc.call_failed", method="GetFleetSummary", code=exc.code().name, error=str(exc))
         raise

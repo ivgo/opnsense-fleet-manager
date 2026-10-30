@@ -40,8 +40,8 @@ from app.workers.dispatch import (
     TASK_METRIC_COLLECT,
     TASK_METRIC_PURGE,
     TASK_POLICY_DEPLOY,
-    TASK_SDWAN_HEALTH,
     TASK_REPORT,
+    TASK_SDWAN_HEALTH,
     enqueue,
 )
 

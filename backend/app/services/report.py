@@ -16,7 +16,6 @@ from reportlab.lib.units import mm
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import (
-    PageBreak,
     Paragraph,
     SimpleDocTemplate,
     Spacer,
@@ -28,7 +27,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.exceptions import BadRequestError, UpstreamError
 from app.core.logging import get_logger
 from app.integrations.storage import ObjectStorage, get_storage
-from app.models.enums import AlertStatus, ComplianceFramework, ReportKind, ReportStatus
+from app.models.enums import ComplianceFramework, ReportStatus
 from app.models.identity import Tenant
 from app.models.operations import Report
 from app.repositories import UnitOfWork
@@ -138,9 +137,7 @@ class ReportService:
         report = await self.get(report_id)
         if report.status != ReportStatus.READY or not report.storage_key:
             raise BadRequestError("Report is not ready for download")
-        data = await self.storage.aget_bytes(
-            report.storage_key, bucket=self.storage.buckets["artifacts"]
-        )
+        data = await self.storage.aget_bytes(report.storage_key, bucket=self.storage.buckets["artifacts"])
         return report, data
 
     async def delete(self, report_id: uuid.UUID) -> None:
@@ -263,7 +260,8 @@ class ReportService:
         story.append(
             Paragraph(
                 f"{report.name} &nbsp;·&nbsp; tenant {tenant.name if tenant else self.tenant_id}"
-                f" &nbsp;·&nbsp; {report.period_start:%Y-%m-%d %H:%M} – {report.period_end:%Y-%m-%d %H:%M} UTC",
+                f" &nbsp;·&nbsp; {report.period_start:%Y-%m-%d %H:%M}"
+                f" – {report.period_end:%Y-%m-%d %H:%M} UTC",
                 styles["subtitle"],
             )
         )
@@ -276,7 +274,10 @@ class ReportService:
             ["Devices offline / error", f"{summary['devices_offline']} / {summary['devices_error']}"],
             ["Open alerts", str(summary["open_alerts"])],
             ["Critical alerts", str(summary["critical_alerts"])],
-            ["Compliance score", "n/a" if summary["compliance_score"] is None else f"{summary['compliance_score']:.1f}%"],
+            [
+                "Compliance score",
+                "n/a" if summary["compliance_score"] is None else f"{summary['compliance_score']:.1f}%",
+            ],
             ["Policies drifted", str(summary["policies_drifted"])],
             ["SD-WAN tunnels up", f"{summary['tunnels_up']} / {summary['tunnels_total']}"],
             ["Jobs running", str(summary["jobs_running"])],
@@ -284,9 +285,7 @@ class ReportService:
         story.append(_table(executive, styles, [70 * mm, 105 * mm]))
 
         story.append(Paragraph("Device health", styles["heading"]))
-        device_rows: list[list[Any]] = [
-            ["Device", "Status", "CPU", "Memory", "Disk", "Last sample"]
-        ]
+        device_rows: list[list[Any]] = [["Device", "Status", "CPU", "Memory", "Disk", "Last sample"]]
         for device in health:
             device_rows.append(
                 [
@@ -365,9 +364,7 @@ class ReportService:
         return rows
 
     async def _traffic_rows(self) -> list[dict[str, Any]]:
-        data = await MetricQueryService(self.session, self.tenant_id).fleet_traffic(
-            "wan", hours=24
-        )
+        data = await MetricQueryService(self.session, self.tenant_id).fleet_traffic("wan", hours=24)
         return list(data["devices"])[:20]
 
 

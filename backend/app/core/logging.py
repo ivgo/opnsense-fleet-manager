@@ -9,10 +9,13 @@ from contextvars import ContextVar
 
 import structlog
 
+
 # Lazy import to avoid circular dependency
 def _get_settings():
     from app.core.config import settings
+
     return settings
+
 
 request_id_ctx: ContextVar[str] = ContextVar("request_id", default="-")
 tenant_id_ctx: ContextVar[str] = ContextVar("tenant_id", default="-")

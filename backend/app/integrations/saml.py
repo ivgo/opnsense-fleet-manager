@@ -31,6 +31,10 @@ NS_SAMLP = "urn:oasis:names:tc:SAML:2.0:protocol"
 NS_DS = "http://www.w3.org/2000/09/xmldsig#"
 NS = {"saml": NS_SAML, "samlp": NS_SAMLP, "ds": NS_DS}
 
+#: Hardened parser for identity-provider responses: no entities, no DTDs and no
+#: network access, which removes the lxml attack surface flagged by S320.
+XML_PARSER = etree.XMLParser(resolve_entities=False, no_network=True, load_dtd=False, huge_tree=False)
+
 #: Clock skew tolerated on NotBefore/NotOnOrAfter, in seconds.
 CLOCK_SKEW = 120
 #: How long a consumed assertion ID is remembered (replay protection).
@@ -67,11 +71,7 @@ def _attribute_values(assertion: etree._Element) -> dict[str, list[str]]:
     values: dict[str, list[str]] = {}
     for attribute in assertion.findall("saml:AttributeStatement/saml:Attribute", NS):
         name = attribute.get("Name") or attribute.get("FriendlyName") or ""
-        collected = [
-            _text(value)
-            for value in attribute.findall("saml:AttributeValue", NS)
-            if _text(value)
-        ]
+        collected = [_text(value) for value in attribute.findall("saml:AttributeValue", NS) if _text(value)]
         if name and collected:
             values[name] = [item for item in collected if item]
     return values
@@ -122,9 +122,7 @@ def _remember_assertion(assertion_id: str) -> bool:
 
         client = redis.Redis.from_url(settings.REDIS_URL, decode_responses=True)
         try:
-            accepted = client.set(
-                f"ofme:saml:assertion:{assertion_id}", "1", nx=True, ex=REPLAY_TTL
-            )
+            accepted = client.set(f"ofme:saml:assertion:{assertion_id}", "1", nx=True, ex=REPLAY_TTL)
         finally:
             client.close()
         return bool(accepted)
@@ -137,9 +135,7 @@ _LOCAL_REPLAY: list[tuple[str, float]] = []
 
 class SamlProvider:
     def __init__(self) -> None:
-        self.enabled = bool(
-            settings.SAML_ENABLED and settings.SAML_IDP_SSO_URL and settings.SAML_IDP_CERT
-        )
+        self.enabled = bool(settings.SAML_ENABLED and settings.SAML_IDP_SSO_URL and settings.SAML_IDP_CERT)
         self.entity_id = settings.SAML_SP_ENTITY_ID
         self.acs_url = settings.SAML_SP_ACS_URL
         self.idp_sso_url = settings.SAML_IDP_SSO_URL
@@ -157,7 +153,7 @@ class SamlProvider:
             f' Destination="{self.idp_sso_url}"'
             f' AssertionConsumerServiceURL="{self.acs_url}"'
             ' ProtocolBinding="urn:oasis:names:tc:SAML:2.0:bindings:HTTP-POST">'
-            f'<saml:Issuer>{self.entity_id}</saml:Issuer>'
+            f"<saml:Issuer>{self.entity_id}</saml:Issuer>"
             '<samlp:NameIDPolicy Format="urn:oasis:names:tc:SAML:1.1:nameid-format:unspecified"'
             ' AllowCreate="true"/>'
             "</samlp:AuthnRequest>"
@@ -184,7 +180,9 @@ class SamlProvider:
         )
         key = serialization.load_pem_private_key(settings.SAML_SP_KEY.encode("utf-8"), None)
         signature = key.sign(signed.encode("utf-8"), padding.PKCS1v15(), hashes.SHA256())
-        return f"{query}&SigAlg={urlencode({'': sig_alg})[1:]}&Signature={urlencode({'': base64.b64encode(signature).decode()})[1:]}"
+        sig_alg_param = urlencode({"": sig_alg})[1:]
+        signature_param = urlencode({"": base64.b64encode(signature).decode()})[1:]
+        return f"{query}&SigAlg={sig_alg_param}&Signature={signature_param}"
 
     # ----------------------------------------------------------------- responses
     def consume_response(self, saml_response: str, *, expected_request_id: str | None = None) -> SamlIdentity:
@@ -193,7 +191,7 @@ class SamlProvider:
         except Exception as exc:  # noqa: BLE001 - malformed input is an auth failure
             raise AuthenticationError("SAMLResponse is not valid base64") from exc
         try:
-            root = etree.fromstring(raw)
+            root = etree.fromstring(raw, parser=XML_PARSER)  # noqa: S320 - hardened parser, see XML_PARSER
         except etree.XMLSyntaxError as exc:
             raise AuthenticationError("SAMLResponse is not valid XML") from exc
 
@@ -204,9 +202,7 @@ class SamlProvider:
             message = _text(root.find("samlp:Status/samlp:StatusMessage", NS))
             raise AuthenticationError(message or "Identity provider rejected the login")
 
-        assertion = root if etree.QName(root).localname == "Assertion" else root.find(
-            "saml:Assertion", NS
-        )
+        assertion = root if etree.QName(root).localname == "Assertion" else root.find("saml:Assertion", NS)
         if assertion is None:
             raise AuthenticationError("SAML response does not contain an assertion")
 
@@ -251,9 +247,7 @@ class SamlProvider:
                 last_error = exc
         raise AuthenticationError(f"SAML signature validation failed: {last_error}")
 
-    def _validate_conditions(
-        self, assertion: etree._Element, expected_request_id: str | None
-    ) -> None:
+    def _validate_conditions(self, assertion: etree._Element, expected_request_id: str | None) -> None:
         subject_confirmation = assertion.find(
             "saml:Subject/saml:SubjectConfirmation/saml:SubjectConfirmationData", NS
         )
@@ -275,10 +269,7 @@ class SamlProvider:
             if not_on_or_after and now.timestamp() - CLOCK_SKEW > not_on_or_after.timestamp():
                 raise AuthenticationError("SAML assertion has expired")
             audiences = [
-                _text(node)
-                for node in conditions.findall(
-                    "saml:AudienceRestriction/saml:Audience", NS
-                )
+                _text(node) for node in conditions.findall("saml:AudienceRestriction/saml:Audience", NS)
             ]
             if audiences and self.entity_id not in audiences:
                 raise AuthenticationError("SAML assertion is addressed to another service")
@@ -301,8 +292,8 @@ class SamlProvider:
             ' AuthnRequestsSigned="false" WantAssertionsSigned="true"'
             ' protocolSupportEnumeration="urn:oasis:names:tc:SAML:2.0:protocol">'
             f"{key_descriptor}"
-            '<md:NameIDFormat>urn:oasis:names:tc:SAML:1.1:nameid-format:unspecified</md:NameIDFormat>'
-            '<md:AssertionConsumerService'
+            "<md:NameIDFormat>urn:oasis:names:tc:SAML:1.1:nameid-format:unspecified</md:NameIDFormat>"
+            "<md:AssertionConsumerService"
             ' Binding="urn:oasis:names:tc:SAML:2.0:bindings:HTTP-POST"'
             f' Location="{self.acs_url}" index="0" isDefault="true"/>'
             "</md:SPSSODescriptor>"

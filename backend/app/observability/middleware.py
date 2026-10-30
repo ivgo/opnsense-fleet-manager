@@ -35,6 +35,7 @@ def _generate_csrf_token() -> str:
 def _verify_csrf_token(cookie_token: str, header_token: str) -> bool:
     return hmac.compare_digest(cookie_token, header_token)
 
+
 REQUEST_ID_HEADER = "X-Request-ID"
 
 SECURITY_HEADERS = {
@@ -188,6 +189,12 @@ class CSRFMiddleware(BaseHTTPMiddleware):
         if not request.url.path.startswith(settings.API_V1_PREFIX):
             return await call_next(request)
 
+        # Bearer clients (JWT or OFME API key) cannot be targeted by CSRF: a
+        # cross-site attacker is unable to set an Authorization header. Only
+        # cookie-authenticated browser sessions need the double-submit check.
+        if request.headers.get("authorization"):
+            return await call_next(request)
+
         # Get CSRF token from cookie
         cookie_token = request.cookies.get(CSRF_COOKIE_NAME)
         if not cookie_token:
@@ -199,7 +206,9 @@ class CSRFMiddleware(BaseHTTPMiddleware):
                 key=CSRF_COOKIE_NAME,
                 value=new_token,
                 max_age=CSRF_COOKIE_MAX_AGE,
-                httponly=True,
+                # Must stay readable by the SPA: the double-submit pattern echoes
+                # this value in the X-CSRF-Token header. It is not a credential.
+                httponly=False,
                 secure=settings.is_production,
                 samesite="lax",
                 path="/",
@@ -210,6 +219,7 @@ class CSRFMiddleware(BaseHTTPMiddleware):
         header_token = request.headers.get(CSRF_HEADER_NAME)
         if not header_token or not _verify_csrf_token(cookie_token, header_token):
             from fastapi.responses import JSONResponse
+
             return JSONResponse(
                 status_code=403,
                 content={

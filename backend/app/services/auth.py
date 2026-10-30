@@ -27,7 +27,6 @@ from app.core.security import (
     hash_backup_code,
     hash_password,
     hash_refresh_token,
-    token_fingerprint,
     totp_provisioning_uri,
     verify_password,
     verify_totp,
@@ -518,9 +517,7 @@ class AuthService:
     ) -> LoginOutcome:
         from app.integrations.saml import saml_provider
 
-        identity = saml_provider().consume_response(
-            saml_response, expected_request_id=expected_request_id
-        )
+        identity = saml_provider().consume_response(saml_response, expected_request_id=expected_request_id)
         tenant_id = await self._resolve_tenant(tenant_slug)
         known_roles = {role.value for role in RoleName}
         role_names = [group for group in identity.groups if group in known_roles]
