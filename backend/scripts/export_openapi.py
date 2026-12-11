@@ -55,11 +55,16 @@ def main() -> int:
     rendered = _render(spec, args.output.suffix)
 
     if args.check:
+        # Name the exact command that rewrites this file, so a red CI run is
+        # actionable for both api/openapi.yaml and api/openapi.json.
+        hint = "scripts/export_openapi.py"
+        if args.output != DEFAULT_OUTPUT:
+            hint += f" -o {args.output}"
         if not args.output.exists():
-            print(f"{args.output} does not exist")
+            print(f"{args.output} does not exist; run {hint}")
             return 1
         if args.output.read_text(encoding="utf-8") != rendered:
-            print(f"{args.output} is out of date; run scripts/export_openapi.py")
+            print(f"{args.output} is out of date; run {hint}")
             return 1
         print(f"{args.output} is up to date ({len(spec['paths'])} paths)")
         return 0
