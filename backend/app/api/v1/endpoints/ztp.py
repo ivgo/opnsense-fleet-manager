@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, Query, Request, status
 from pydantic import BaseModel
 
 from app.api.deps import (
+    ClientIP,
     CurrentPrincipal,
     PaginationDep,
     SessionDep,
@@ -79,12 +80,8 @@ async def bootstrap(session: SessionDep, token: str = Query(..., min_length=16))
     status_code=status.HTTP_201_CREATED,
     summary="Enroll a device with a one-time token",
 )
-async def enroll(payload: EnrollmentRequest, request: Request, session: SessionDep) -> EnrollmentResponse:
+async def enroll(payload: EnrollmentRequest, session: SessionDep, client_ip: ClientIP) -> EnrollmentResponse:
     enrollment = await _tenant_for_token(session, payload.token)
-    client_ip = request.client.host if request.client else None
-    forwarded = request.headers.get("x-forwarded-for")
-    if forwarded:
-        client_ip = forwarded.split(",")[0].strip()
     service = EnrollmentService(session, enrollment.tenant_id)
     return await service.enroll(payload, source_ip=client_ip)
 

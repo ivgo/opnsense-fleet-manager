@@ -18,7 +18,7 @@ from fastapi import APIRouter, Depends, Header, Query, Request, status
 from pydantic import BaseModel, Field
 from sqlalchemy import or_, select
 
-from app.api.deps import SessionDep
+from app.api.deps import ClientIP, SessionDep
 from app.core.config import settings
 from app.core.exceptions import AuthenticationError, BadRequestError, NotFoundError
 from app.models.config import Alias, FirewallRule, InterfaceConfig, NatRule, RouteConfig, VlanConfig
@@ -245,15 +245,11 @@ async def agent_bootstrap(session: SessionDep, token: str = Query(..., min_lengt
     summary="Enroll a device (public, token-protected)",
 )
 async def agent_enroll(
-    payload: EnrollmentRequest, request: Request, session: SessionDep
+    payload: EnrollmentRequest, session: SessionDep, client_ip: ClientIP
 ) -> EnrollmentResponse:
     enrollment = await UnitOfWork(session, None).ztp.by_token_hash(_hash_token(payload.token))
     if enrollment is None or enrollment.expires_at <= datetime.now(UTC):
         raise AuthenticationError("Invalid or expired enrollment token")
-    client_ip = request.client.host if request.client else None
-    forwarded = request.headers.get("x-forwarded-for")
-    if forwarded:
-        client_ip = forwarded.split(",")[0].strip()
     return await EnrollmentService(session, enrollment.tenant_id).enroll(payload, source_ip=client_ip)
 
 

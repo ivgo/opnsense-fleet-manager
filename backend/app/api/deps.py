@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.exceptions import AuthenticationError, PermissionDeniedError, TenantIsolationError
+from app.core.http import resolve_client_ip
 from app.core.logging import tenant_id_ctx, user_id_ctx
 from app.core.security import decode_token, token_fingerprint
 from app.db.session import get_session
@@ -244,10 +245,13 @@ DeviceDep = Annotated[Device, Depends(get_device_for_principal)]
 
 
 async def get_client_ip(request: Request) -> str | None:
-    forwarded = request.headers.get("x-forwarded-for")
-    if forwarded:
-        return forwarded.split(",")[0].strip()
-    return request.client.host if request.client else None
+    """Return the caller address for audit records.
+
+    Proxy headers are honoured only when the peer is listed in
+    ``TRUSTED_PROXY_IPS``; otherwise any client could forge its own address.
+    """
+    client_ip = resolve_client_ip(request)
+    return None if client_ip == "unknown" else client_ip
 
 
 ClientIP = Annotated[str | None, Depends(get_client_ip)]

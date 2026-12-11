@@ -193,10 +193,10 @@ failure:
 
 The device is created as `status=registered`, `enrolled_at=now`, tagged `ztp`,
 with `metadata = {hardware, enrollment_id, discovery}` and
-`ip_address = <source IP>`. The source IP is `request.client.host`, overridden by
-the first value of `X-Forwarded-For` when present. Configure
-`TRUSTED_PROXY_IPS` and let the ingress set that header; otherwise a client can
-choose the IP recorded on the device and put into its certificate SAN.
+`ip_address = <source IP>`. The source IP comes from `deps.get_client_ip`:
+the direct peer address, or `X-Real-IP`/`X-Forwarded-For` only when the peer is
+listed in `TRUSTED_PROXY_IPS`. A direct client can therefore not choose the IP
+recorded on the device and put into its certificate SAN.
 
 ### Assignment resolution
 
@@ -471,9 +471,9 @@ is persisted in the aggregate's domain-event stream.
   stores a private key it never returns. Always enroll with a CSR.
 * **MAC binding is optional and loosely typed.** The enrollment request does not
   validate the MAC format; it is compared only when present on both sides.
-* **`X-Forwarded-For` is trusted** when present (subject to `TRUSTED_PROXY_IPS`
-  for logging, but not for this field). A direct client can influence the recorded
-  management IP and certificate SAN.
+* **Proxy headers are trusted only from `TRUSTED_PROXY_IPS`.** The source IP used
+  for the management IP and certificate SAN comes from the same resolver as the
+  audit log, so a direct client cannot spoof it.
 * **Discovery URL is derived from the request.** Behind a proxy that does not
   forward the external scheme/host, `platform_url` can be an internal address.
 * **Only the token method is implemented.** `dhcp`, `dns`, `https` and
