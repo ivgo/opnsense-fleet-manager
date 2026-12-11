@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import uuid
-from datetime import UTC, datetime
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -15,8 +13,8 @@ from app.api.deps import (
     require_permissions,
 )
 from app.rbac.permissions import P
-from app.workers.dispatch import TASK_BACKUP_POSTGRES, enqueue
 from app.schemas.common import Message
+from app.workers.dispatch import TASK_BACKUP_POSTGRES, enqueue
 
 router = APIRouter(prefix="/pgbackrest", tags=["pgBackRest"])
 
@@ -74,7 +72,7 @@ async def get_info(
             "status": "ok",
         }
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"pgBackRest info failed: {exc}")
+        raise HTTPException(status_code=500, detail=f"pgBackRest info failed: {exc}") from exc
 
 
 @router.post(
@@ -96,7 +94,7 @@ async def verify_repository(
         result = await session.run_in_threadpool(_run_verify)
         return Message(message="Repository verified", detail={"output": result["stdout"]})
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"pgBackRest verify failed: {exc}")
+        raise HTTPException(status_code=500, detail=f"pgBackRest verify failed: {exc}") from exc
 
 
 @router.post(
@@ -118,7 +116,7 @@ async def expire_repository(
         result = await session.run_in_threadpool(_run_expire)
         return Message(message="Retention applied", detail={"output": result["stdout"]})
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"pgBackRest expire failed: {exc}")
+        raise HTTPException(status_code=500, detail=f"pgBackRest expire failed: {exc}") from exc
 
 
 __all__ = ["router"]

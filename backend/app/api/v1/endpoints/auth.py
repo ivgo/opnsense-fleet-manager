@@ -453,9 +453,7 @@ async def saml_acs(
         )
     except Exception as exc:  # noqa: BLE001 - the SPA renders the error
         message = exc.message if isinstance(exc, AuthenticationError) else str(exc)
-        return RedirectResponse(
-            f"{target}#error={quote(message or 'SAML login failed')}", status_code=303
-        )
+        return RedirectResponse(f"{target}#error={quote(message or 'SAML login failed')}", status_code=303)
     assert outcome.tokens is not None
     # The cookies must be attached to the response that is actually returned, not
     # to the injected Response object (which FastAPI discards once a new response
