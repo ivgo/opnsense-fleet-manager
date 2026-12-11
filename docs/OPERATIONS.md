@@ -29,6 +29,7 @@ all of these; the API also exposes a JSON view at
 | `/api/v1/health/live` | liveness probe | always 200 while the event loop runs |
 | `/api/v1/health/startup` | startup probe | 200 once the app is constructed |
 | `/api/v1/health/ready` | readiness probe | 200 only if PostgreSQL, Redis, S3 and the PKI all answer; 503 otherwise, with per-component detail |
+| `/api/v1/health/vault` | optional Vault probe | 200 when Vault is up or disabled; 503 when `VAULT_ENABLED=true` and Vault is down |
 | `/api/v1/health/version` | build metadata | version, environment, Python version |
 | `/metrics` | Prometheus scrape | protected at the network layer, not by auth |
 
@@ -40,6 +41,12 @@ curl -fsS http://127.0.0.1:8000/metrics | grep '^ofme_'
 Readiness deliberately includes object storage: without S3, backups fail and the
 instance is not fully functional. `pki` is reported as `down` when the CA cannot
 be loaded, which is a hard failure for enrolment.
+
+Vault is not part of readiness. When it is unreachable the secret backend falls
+back to AES-GCM envelopes, so Vault must not pull every API replica out of
+rotation. Probe `/health/vault` from monitoring instead: it returns 200 when
+Vault is up, `disabled` when `VAULT_ENABLED=false`, and 503 when Vault is down.
+The probe has a 5-second timeout so a hung Vault cannot stall it.
 
 ## Alert runbooks
 

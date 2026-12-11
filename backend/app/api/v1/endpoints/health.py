@@ -44,6 +44,30 @@ class VersionInfo(BaseModel):
     server_time: datetime
 
 
+async def _vault_component() -> ComponentHealth:
+    """Probe the Vault backend; never raise from a health endpoint.
+
+    Vault is optional and separate from readiness, so the probe has its own
+    timeout and does not run on the readiness path.
+    """
+    if not (settings.VAULT_ENABLED and settings.VAULT_ADDR and settings.VAULT_TOKEN):
+        return ComponentHealth(status="disabled", detail="Vault backend not configured")
+    try:
+        from app.integrations.vault import check_vault_health
+
+        vault_status = await asyncio.wait_for(check_vault_health(), timeout=5.0)
+        return ComponentHealth(
+            status="up" if vault_status.get("healthy") else "down",
+            detail=f"backend={vault_status.get('backend', 'unknown')}",
+        )
+    except TimeoutError:
+        log.warning("health.vault_timeout")
+        return ComponentHealth(status="down", detail="Vault probe timed out after 5s")
+    except Exception as exc:  # noqa: BLE001 - health probes report, never raise
+        log.warning("health.vault_failed", error=str(exc))
+        return ComponentHealth(status="down", detail=str(exc)[:300])
+
+
 @router.get("/live", response_model=dict, summary="Process liveness")
 async def live() -> dict[str, Any]:
     return {"status": "ok", "server_time": datetime.now(UTC)}
@@ -111,19 +135,9 @@ async def ready(session: SessionDep, response: Response) -> Readiness:
         log.warning("health.pki_failed", error=str(exc))
         components["pki"] = ComponentHealth(status="down", detail=str(exc)[:300])
 
-    # Vault health check
-    try:
-        from app.integrations.vault import check_vault_health
-
-        vault_status = await check_vault_health()
-        components["vault"] = ComponentHealth(
-            status="up" if vault_status.get("healthy") else "down",
-            detail=f"backend={vault_status.get('backend', 'unknown')}",
-        )
-    except Exception as exc:  # noqa: BLE001
-        log.warning("health.vault_failed", error=str(exc))
-        components["vault"] = ComponentHealth(status="down", detail=str(exc)[:300])
-
+    # Vault is deliberately absent: OFME falls back to AES-GCM envelopes, so a
+    # Vault outage must not pull every API replica out of rotation. It has its
+    # own probe at /health/vault instead.
     healthy = all(component.status == "up" for component in components.values())
     if not healthy:
         response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
@@ -134,6 +148,20 @@ async def ready(session: SessionDep, response: Response) -> Readiness:
         version=settings.APP_VERSION,
         environment=settings.ENVIRONMENT,
     )
+
+
+@router.get(
+    "/vault",
+    response_model=ComponentHealth,
+    responses={503: {"model": ComponentHealth}},
+    summary="Optional Vault component probe",
+)
+async def vault_health(response: Response) -> ComponentHealth:
+    """Report Vault alone, so monitoring can alert without failing readiness."""
+    component = await _vault_component()
+    if component.status == "down":
+        response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+    return component
 
 
 @router.get("/version", response_model=VersionInfo, summary="Build metadata")

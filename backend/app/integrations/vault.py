@@ -267,7 +267,9 @@ async def check_vault_health() -> dict[str, Any]:
     if isinstance(backend, VaultSecretBackend):
         result["backend"] = "vault"
         try:
-            result["vault_connected"] = backend.is_available()
+            # hvac's is_authenticated() is blocking; keep it off the event loop
+            # so a slow Vault cannot stall the caller.
+            result["vault_connected"] = await asyncio.to_thread(backend.is_available)
             result["healthy"] = result["vault_connected"]
         except Exception as e:
             result["error"] = str(e)
