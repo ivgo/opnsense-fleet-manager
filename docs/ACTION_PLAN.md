@@ -94,8 +94,9 @@ This document tracks remediation of **95 findings** from the security and archit
 - **Files:** `frontend/nginx.conf:23`
 - **Status:** ✅ Done
 - **Acceptance:**
-  - [x] `'unsafe-inline'` removed from style-src
-  - [x] CSP: `default-src 'self'; img-src 'self' data: blob:; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; connect-src 'self' ws: wss:; frame-ancestors 'self'; base-uri 'self'; form-action 'self'`
+  - [x] `script-src` limited to `'self'` (no inline or remote scripts)
+  - [x] `style-src` keeps `'unsafe-inline'` for MUI/Emotion runtime styles (strict mode broke the UI)
+  - [x] CSP: `default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self'; connect-src 'self' ws: wss:; frame-ancestors 'self'; base-uri 'self'; form-action 'self'`
 
 ### I-C1: All Ports Exposed ✅
 - **Files:** `docker-compose.yml`

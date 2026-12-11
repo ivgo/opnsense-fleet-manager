@@ -48,6 +48,8 @@ SECURITY_HEADERS = {
     "Cross-Origin-Resource-Policy": "same-site",
 }
 
+# The SPA policy is owned by frontend/nginx.conf; this CSP covers API responses
+# (JSON and Swagger UI). Keep both copies aligned when either one changes.
 CSP = (
     "default-src 'self'; "
     "img-src 'self' data: blob:; "

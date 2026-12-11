@@ -136,8 +136,9 @@ python -c "import secrets; print(secrets.token_urlsafe(48))"
 **Changes:**
 1. Line 20: `X-Frame-Options: DENY` → `X-Frame-Options: SAMEORIGIN`
 2. Added: `Strict-Transport-Security: max-age=31536000; includeSubDomains`
-3. Updated CSP to remove `'unsafe-inline'` from styles
-4. Updated `frame-ancestors 'none'` → `frame-ancestors 'self'`
+3. Kept `'unsafe-inline'` in `style-src`: MUI/Emotion inject the theme as runtime styles
+4. Dropped the unused Google Fonts origins from `style-src` and `font-src`
+5. Updated `frame-ancestors 'none'` → `frame-ancestors 'self'`
 
 **Impact:** Prevents clickjacking, enforces HTTPS, reduces XSS surface
 
@@ -153,12 +154,13 @@ python -c "import secrets; print(secrets.token_urlsafe(48))"
 - [`frontend/nginx.conf`](../frontend/nginx.conf)
 
 **Changes:**
-1. Removed `'unsafe-inline'` from `style-src` directive
-2. CSP now: `default-src 'self'; img-src 'self' data: blob:; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; connect-src 'self' ws: wss:; frame-ancestors 'self'; base-uri 'self'; form-action 'self'`
+1. `script-src` limited to `'self'` (no `'unsafe-inline'`, no remote scripts)
+2. `style-src` keeps `'unsafe-inline'`: MUI/Emotion inject the theme as runtime `<style>` elements, so a strict `style-src` renders the UI unstyled (regression fixed on 2026-12-11)
+3. CSP now: `default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self'; connect-src 'self' ws: wss:; frame-ancestors 'self'; base-uri 'self'; form-action 'self'`
 
-**Note:** Full nonce-based CSP requires dynamic nonce injection (future improvement - see deploy/scripts/generate-csp-nonce.sh)
+**Note:** Full nonce-based CSP requires dynamic nonce injection into the HTML plus an Emotion cache nonce (future improvement)
 
-**Impact:** Reduces XSS attack surface by preventing inline style injection
+**Impact:** Blocks inline and remote script execution; inline CSS injection stays possible, which is a much lower risk
 
 **Testing:**
 - [ ] Verify CSP in production
@@ -236,7 +238,7 @@ python -c "import secrets; print(secrets.token_urlsafe(48))"
 - [x] B-C4: API key auth implemented
 - [x] F-C1: Tokens moved to HttpOnly cookies
 - [x] F-C2: HSTS, X-Frame-Options added
-- [x] F-C3: CSP hardened (removed unsafe-inline)
+- [x] F-C3: CSP hardened (`script-src 'self'`, no inline or remote scripts)
 - [x] I-C1: Docker ports restricted (only 8080 exposed)
 - [x] I-C2: Alertmanager deployed with routing
 - [📋] I-C3: mTLS documented for K8s deployment (Cilium/Istio)
