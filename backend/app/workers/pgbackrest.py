@@ -25,7 +25,7 @@ def _run_pgbackrest(*args: str) -> dict[str, Any]:
     log.info("pgbackrest.command", command=" ".join(cmd))
 
     try:
-        result = subprocess.run(
+        result = subprocess.run(  # noqa: S603
             cmd,
             capture_output=True,
             text=True,
@@ -43,9 +43,7 @@ def _run_pgbackrest(*args: str) -> dict[str, Any]:
             returncode=result.returncode,
             stderr=result.stderr,
         )
-        raise UpstreamError(
-            f"pgBackRest command failed (exit {result.returncode}): {result.stderr.strip()}"
-        )
+        raise UpstreamError(f"pgBackRest command failed (exit {result.returncode}): {result.stderr.strip()}")
 
     return {
         "command": " ".join(cmd),
@@ -79,9 +77,7 @@ def _run_expire() -> dict[str, Any]:
     return _run_pgbackrest("--stanza=ofme", "expire")
 
 
-async def _create(
-    session: Any, tenant_id: Any, params: dict[str, Any]
-) -> dict[str, Any]:
+async def _create(session: Any, tenant_id: Any, params: dict[str, Any]) -> dict[str, Any]:
     """Run a pgBackRest backup of the PostgreSQL cluster."""
     backup_type = params.get("backup_type", "incr")
     if backup_type not in ("full", "diff", "incr"):
@@ -105,14 +101,10 @@ async def _create(
     retry_jitter=True,
     max_retries=2,
 )
-def create(
-    self, job_id: str | None = None, tenant_id: str | None = None, params: dict | None = None
-) -> dict:  # noqa: ANN001
+def create(self, job_id: str | None = None, tenant_id: str | None = None, params: dict | None = None) -> dict:  # noqa: ANN001
     """Run a pgBackRest backup of the PostgreSQL cluster."""
     try:
-        return execute_task(
-            TASK_BACKUP_POSTGRES, _create, job_id=job_id, tenant_id=tenant_id, params=params
-        )
+        return execute_task(TASK_BACKUP_POSTGRES, _create, job_id=job_id, tenant_id=tenant_id, params=params)
     except SoftTimeLimitExceeded as exc:
         log.error("pgbackrest.timeout", job=job_id)
         raise UpstreamError("pgBackRest backup exceeded its time limit") from exc
