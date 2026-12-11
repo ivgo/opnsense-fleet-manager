@@ -91,6 +91,14 @@ jobs:
           print('paths', len(spec['paths']), 'schemas', len(spec['components']['schemas']))
           "
 
+      - name: OpenAPI drift check
+        # The committed specification must match the router tree, so a
+        # contract change cannot land without the regenerated document.
+        working-directory: backend
+        run: |
+          .venv/bin/python scripts/export_openapi.py --check
+          .venv/bin/python scripts/export_openapi.py --check -o ../api/openapi.json
+
       - name: Alembic migration round-trip
         working-directory: backend
         env:
