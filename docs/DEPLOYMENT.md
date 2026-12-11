@@ -59,7 +59,8 @@ What starts:
 | `redis` | 6379 | AOF enabled, `noeviction` (broker safety) |
 | `minio` | 9000 / 9001 | the API creates `ofme-backups` (versioned) and `ofme-artifacts` on startup |
 | `ofme-api` | 8000, 50051 | uvicorn **one worker**; runs migrations then serves |
-| `ofme-worker` | – | Celery, concurrency 4 |
+| `ofme-worker` | – | Celery, concurrency 4; non-root, no Docker socket |
+| `docker-socket-proxy` | – | restricted Docker API for `docker exec` (pgBackRest); containers/exec/post only |
 | `ofme-beat` | – | single instance, schedules in `celery_app.py` |
 | `ofme-frontend` | 8080 | nginx-served SPA, proxies `/api` and `/ws` |
 | `prometheus` | 9090 | scrapes `ofme-api:8000/metrics` |

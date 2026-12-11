@@ -8,6 +8,7 @@ from typing import Any
 
 from celery.exceptions import SoftTimeLimitExceeded
 
+from app.core.config import settings
 from app.core.exceptions import UpstreamError
 from app.core.logging import get_logger
 from app.workers.base import execute_task
@@ -18,13 +19,16 @@ log = get_logger("ofme.workers.pgbackrest")
 
 
 def _run_pgbackrest(*args: str) -> dict[str, Any]:
-    """Run a pgBackRest command via docker exec on postgres container."""
-    # Use docker exec to run pgbackrest inside the postgres container where
-    # it can access the local PostgreSQL data directory without SSH.
-    cmd = ["docker", "exec", "-u", "postgres", "ofme-postgres-1", "pgbackrest", *args]
+    """Run a pgBackRest command inside the PostgreSQL container.
+
+    pgBackRest must run where PGDATA lives. The worker talks to a restricted
+    Docker API proxy (never the raw socket) and execs the CLI as ``postgres``.
+    """
+    cmd = ["docker", "exec", "-u", "postgres", settings.PGBACKREST_CONTAINER, "pgbackrest", *args]
     log.info("pgbackrest.command", command=" ".join(cmd))
 
     try:
+        # Fixed argv list, no shell, no user-controlled arguments.
         result = subprocess.run(  # noqa: S603
             cmd,
             capture_output=True,

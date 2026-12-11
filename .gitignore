@@ -1,5 +1,6 @@
 # ---------------------------------------------------------------- secrets / local state
 .env
+cookies.txt
 .env.*
 !.env.example
 *.pem

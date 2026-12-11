@@ -86,6 +86,7 @@ services:
       context: .
       dockerfile: backup/pgbackrest/postgres.Dockerfile
     image: ofme/postgres-pgbackrest:${OFME_IMAGE_TAG:-1.0.0}
+    container_name: ofme-postgres
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-ofme}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ofme}
@@ -109,6 +110,7 @@ services:
       - "5432"
     volumes:
       - ofme-postgres:/var/lib/postgresql/data
+      # pgBackRest runs inside this container, so the repository must live here.
       - ofme-pgbackrest:/var/lib/pgbackrest
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-ofme} -d ${POSTGRES_DB:-ofme}"]
@@ -187,6 +189,37 @@ services:
       retries: 3
       start_period: 40s
 
+  # Restricted Docker API proxy for the worker: it needs container metadata
+  # and `docker exec` to run pgBackRest inside the postgres container. Without
+  # the proxy the worker would need root and the raw /var/run/docker.sock,
+  # which is equivalent to host root. Other API sections stay denied, but note
+  # that CONTAINERS+POST still allows container writes (create, rename, update)
+  # and exec is not limited to the postgres container. The proxy is reachable
+  # only from the ofme network and is never published on a host port.
+  docker-socket-proxy:
+    image: tecnativa/docker-socket-proxy:3.4
+    container_name: ofme-docker-proxy
+    environment:
+      CONTAINERS: "1"
+      EXEC: "1"
+      POST: "1"
+      AUTH: "0"
+      BUILD: "0"
+      COMMIT: "0"
+      CONFIGS: "0"
+      IMAGES: "0"
+      INFO: "0"
+      NETWORKS: "0"
+      SECRETS: "0"
+      SYSTEM: "0"
+      VOLUMES: "0"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+    networks: [ofme]
+
   ofme-worker:
     <<: *backend
     container_name: ofme-worker
@@ -206,9 +239,17 @@ services:
       S3_ENDPOINT: ${S3_ENDPOINT:-http://minio:9000}
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:-ofme-minio}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-CHANGE_ME_minio_password}
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock
-    user: root
+      DOCKER_HOST: tcp://docker-socket-proxy:2375
+      PGBACKREST_CONTAINER: ofme-postgres
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_started
+      docker-socket-proxy:
+        condition: service_started
     healthcheck:
       test: ["CMD-SHELL", "celery -A app.workers.celery_app:celery_app inspect ping -d worker@$$(hostname) || exit 1"]
       interval: 60s

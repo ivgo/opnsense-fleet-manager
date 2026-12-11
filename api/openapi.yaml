@@ -58,6 +58,26 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Readiness'
+  /api/v1/health/vault:
+    get:
+      tags:
+      - Health
+      summary: Optional Vault component probe
+      description: Report Vault alone, so monitoring can alert without failing readiness.
+      operationId: vault_health_api_v1_health_vault_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ComponentHealth'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ComponentHealth'
   /api/v1/health/version:
     get:
       tags:

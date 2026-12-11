@@ -51,6 +51,8 @@ class Settings(BaseSettings):
 
     # ---------------------------------------------------------------- database
     DATABASE_URL: str = "postgresql+asyncpg://ofme:ofme@localhost:5432/ofme"
+    #: Container that owns PGDATA; pgBackRest must run inside it.
+    PGBACKREST_CONTAINER: str = "ofme-postgres"
     DB_POOL_SIZE: int = 10
     DB_MAX_OVERFLOW: int = 20
     DB_POOL_RECYCLE_SECONDS: int = 1800
