@@ -68,6 +68,18 @@ migrate: ## Apply Alembic migrations inside the API container
 migrate-local: ## Apply Alembic migrations from the local virtualenv
 	cd $(BACKEND_DIR) && .venv/Scripts/python.exe -m alembic upgrade head 2>/dev/null || .venv/bin/python -m alembic upgrade head
 
+.PHONY: migrate-check
+migrate-check: ## Alembic upgrade/downgrade/upgrade round-trip on the test database (same as CI)
+	cd $(BACKEND_DIR) && \
+		export ENVIRONMENT=testing \
+			SECRET_KEY=ci-only-secret-key-0123456789abcdef0123456789 \
+			S3_ENDPOINT=http://127.0.0.1:9 \
+			OTEL_ENABLED=false \
+			DATABASE_URL="$(TEST_DATABASE_URL)" && \
+		python -m alembic upgrade head && \
+		python -m alembic downgrade base && \
+		python -m alembic upgrade head
+
 .PHONY: revision
 revision: ## Create a migration: make revision M="add table"
 	@test -n "$(M)" || (echo "usage: make revision M='message'" && exit 1)
@@ -102,6 +114,13 @@ fmt: ## Apply Ruff formatting and safe fixes
 .PHONY: typecheck
 typecheck: ## mypy over the backend application
 	cd $(BACKEND_DIR) && mypy app
+
+.PHONY: typecheck-advisory
+typecheck-advisory: ## Run mypy without failing on known errors (same as CI)
+	@cd $(BACKEND_DIR) && { \
+		command -v mypy >/dev/null || { echo "mypy not found: run 'make install' and activate $(VENV)"; exit 1; }; \
+		mypy app || echo "mypy: advisory check reported errors (same as CI)"; \
+	}
 
 .PHONY: test-db
 test-db: ## Start a disposable PostgreSQL for the test suite
@@ -211,8 +230,11 @@ helm-template: ## Render the Helm chart to stdout
 k8s-dry-run: ## Client-side validation of the raw manifests
 	kubectl apply --dry-run=client -f deploy/k8s/
 
+# Mirrors the backend and frontend jobs of .github/workflows/ci.yml. mypy is
+# advisory in CI (continue-on-error) and stays advisory here. The plugin,
+# manifests and images jobs need PHP, Helm or Docker and run only in CI.
 .PHONY: check
-check: lint openapi-check test fe-lint fe-test ## Everything CI runs
+check: lint typecheck-advisory openapi-check migrate-check test fe-lint fe-test fe-build ## Backend and frontend CI checks (mypy advisory)
 
 .PHONY: clean
 clean: ## Remove local caches and build output

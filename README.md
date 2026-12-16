@@ -176,7 +176,8 @@ See [AUDIT_REPORT.md](./AUDIT_REPORT.md) for detailed instructions.
 ## Verification
 
 ```bash
-make check          # ruff, openapi-check, pytest, eslint, vitest
+make check          # backend + frontend CI checks (ruff, mypy, migrations, openapi, pytest, eslint, vitest, build)
+make migrate-check  # Alembic upgrade/downgrade/upgrade on the test database (same as CI)
 make openapi        # regenerate api/openapi.{yaml,json} from the app
 make openapi-check  # verify committed api/openapi.{yaml,json} (same as CI)
 make grpc           # regenerate stubs from proto/fleet.proto
@@ -184,5 +185,9 @@ make helm-lint
 make k8s-dry-run
 ```
 
-`make test` expects the PostgreSQL container from `make test-db`; the suite skips
-database-backed tests when it is unreachable.
+`make check` mirrors the `backend` and `frontend` jobs of
+`.github/workflows/ci.yml`. The `plugin`, `manifests` and `images` jobs need PHP,
+Helm or Docker and run only in CI. mypy stays advisory, as in CI: it reports
+errors but does not fail the run. `make test` and `make migrate-check` expect the
+PostgreSQL container from `make test-db`; the suite skips database-backed tests
+when it is unreachable.
