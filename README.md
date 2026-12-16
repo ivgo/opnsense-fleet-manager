@@ -176,7 +176,7 @@ See [AUDIT_REPORT.md](./AUDIT_REPORT.md) for detailed instructions.
 ## Verification
 
 ```bash
-make check          # ruff, pytest, eslint, vitest
+make check          # ruff, openapi-check, pytest, eslint, vitest
 make openapi        # regenerate api/openapi.{yaml,json} from the app
 make openapi-check  # verify committed api/openapi.{yaml,json} (same as CI)
 make grpc           # regenerate stubs from proto/fleet.proto

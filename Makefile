@@ -212,7 +212,7 @@ k8s-dry-run: ## Client-side validation of the raw manifests
 	kubectl apply --dry-run=client -f deploy/k8s/
 
 .PHONY: check
-check: lint test fe-lint fe-test ## Everything CI runs
+check: lint openapi-check test fe-lint fe-test ## Everything CI runs
 
 .PHONY: clean
 clean: ## Remove local caches and build output
