@@ -1,3 +1,11 @@
 # Shell scripts run inside Linux containers. A CRLF shebang fails there with
 # "bad interpreter: /bin/bash^M", so keep LF endings on every platform.
 *.sh text eol=lf
+
+# Dockerfiles and YAML definitions are read by Linux tools (Docker, CI, Helm,
+# Kubernetes). Keep them LF too, so Windows checkouts match the Linux runtimes.
+Dockerfile text eol=lf
+Dockerfile.* text eol=lf
+*.Dockerfile text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf

@@ -210,7 +210,7 @@ a private extension.
 * Subject: `CN=device-<serial>`, organisation `OFME Managed Device`,
   with SANs for the hostname and management IP when known.
 * Private extensions: `1.3.6.1.4.1.57264.1.1` (device) and
-  `1.3.6.1.4.1.57264.1.2` (tenant UUID, readable with `ca.tenant_of()`).
+  `1.3.6.1.4.1.57264.1.2` (tenant UUID).
 * Key usage: digital signature + key encipherment; EKU client auth.
 * Validity `PKI_DEVICE_VALIDITY_DAYS` (365). Rotation starts
   `PKI_RENEW_BEFORE_DAYS` (30) before expiry via

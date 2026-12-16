@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import datetime as dt
-import hashlib
 import os
 import uuid
 from dataclasses import dataclass
@@ -15,7 +14,7 @@ from cryptography.hazmat.primitives.asymmetric import ec, rsa
 from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID, ObjectIdentifier
 
 from app.core.config import settings
-from app.core.exceptions import BadRequestError, NotFoundError
+from app.core.exceptions import BadRequestError
 from app.core.logging import get_logger
 
 log = get_logger("ofme.pki")
@@ -227,32 +226,6 @@ class CertificateAuthority:
             valid_to=valid_to,
         )
 
-    def parse(self, cert_pem: str) -> x509.Certificate:
-        return x509.load_pem_x509_certificate(cert_pem.encode("utf-8"))
-
-    def verify(self, cert_pem: str) -> bool:
-        """Verify a device certificate chains to this CA and is time-valid."""
-        try:
-            cert = self.parse(cert_pem)
-        except ValueError:
-            return False
-        now = dt.datetime.now(dt.UTC)
-        if not (cert.not_valid_before_utc <= now <= cert.not_valid_after_utc):
-            return False
-        try:
-            cert.verify_directly_issued_by(self.cert)
-        except Exception:  # noqa: BLE001 - cryptography raises several types
-            return False
-        return True
-
-    def tenant_of(self, cert_pem: str) -> str:
-        cert = self.parse(cert_pem)
-        try:
-            extension = cert.extensions.get_extension_for_oid(OFME_TENANT_OID)
-        except x509.ExtensionNotFound as exc:
-            raise NotFoundError("Tenant extension missing from certificate") from exc
-        return extension.value.value.decode()
-
     def build_crl(self, revoked: list[tuple[str, dt.datetime, str]]) -> str:
         """revoked = [(serial_hex, revoked_at, reason)]"""
         self.ensure_ca()
@@ -277,7 +250,3 @@ class CertificateAuthority:
 
 
 ca = CertificateAuthority()
-
-
-def sha256_fingerprint(data: bytes) -> str:
-    return hashlib.sha256(data).hexdigest()

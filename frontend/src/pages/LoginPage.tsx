@@ -10,7 +10,6 @@ import {
   Divider,
   FormControlLabel,
   InputAdornment,
-  Link,
   Paper,
   Stack,
   TextField,
@@ -432,10 +431,7 @@ export function LoginPage() {
 
           <Box sx={{ mt: 2.5, textAlign: "center" }}>
             <Typography variant="caption" color="text.secondary">
-              Protected by login lockout, MFA and an immutable audit trail.{" "}
-              <Link href="/docs" underline="hover" target="_blank" rel="noreferrer">
-                API documentation
-              </Link>
+              Protected by login lockout, MFA and an immutable audit trail.
             </Typography>
           </Box>
 

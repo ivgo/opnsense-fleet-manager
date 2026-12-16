@@ -11,8 +11,15 @@ import pytest
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
+from cryptography.x509.oid import ObjectIdentifier
 
 from app.pki.ca import CertificateAuthority
+
+TENANT_OID = ObjectIdentifier("1.3.6.1.4.1.57264.1.2")
+
+
+def _load(cert_pem: str) -> x509.Certificate:
+    return x509.load_pem_x509_certificate(cert_pem.encode("ascii"))
 
 
 @pytest.fixture()
@@ -68,10 +75,11 @@ def test_issue_from_csr_does_not_return_private_key(authority: CertificateAuthor
     assert issued.private_key_pem is None
     assert issued.subject_cn == "device-fw-01"
     assert len(issued.serial_number) > 0
-    certificate = authority.parse(issued.certificate_pem)
+    certificate = _load(issued.certificate_pem)
     assert certificate.public_key().public_numbers() == key.public_key().public_numbers()
-    assert authority.verify(issued.certificate_pem) is True
-    assert authority.tenant_of(issued.certificate_pem) == str(tenant_id)
+    certificate.verify_directly_issued_by(authority.cert)
+    tenant = certificate.extensions.get_extension_for_oid(TENANT_OID).value.value.decode()
+    assert tenant == str(tenant_id)
     assert issued.fingerprint_sha256 == certificate.fingerprint(hashes.SHA256()).hex()
 
 
@@ -79,12 +87,12 @@ def test_issue_without_csr_generates_keypair(authority: CertificateAuthority) ->
     issued = authority.issue(common_name="device-fw-02", tenant_id=uuid.uuid4())
     assert issued.private_key_pem is not None
     assert "BEGIN PRIVATE KEY" in issued.private_key_pem
-    assert authority.verify(issued.certificate_pem) is True
+    _load(issued.certificate_pem).verify_directly_issued_by(authority.cert)
 
 
 def test_certificate_is_client_auth_only(authority: CertificateAuthority) -> None:
     issued = authority.issue(common_name="device-fw-03", tenant_id=uuid.uuid4())
-    certificate = authority.parse(issued.certificate_pem)
+    certificate = _load(issued.certificate_pem)
     usage = certificate.extensions.get_extension_for_class(x509.ExtendedKeyUsage).value
     assert list(usage) == [x509.oid.ExtendedKeyUsageOID.CLIENT_AUTH]
     assert certificate.extensions.get_extension_for_class(x509.BasicConstraints).value.ca is False
@@ -97,23 +105,10 @@ def test_san_entries_are_embedded(authority: CertificateAuthority) -> None:
         san_dns=["fw-04.example.test"],
         san_ips=["192.0.2.10"],
     )
-    certificate = authority.parse(issued.certificate_pem)
+    certificate = _load(issued.certificate_pem)
     san = certificate.extensions.get_extension_for_class(x509.SubjectAlternativeName).value
     assert "fw-04.example.test" in san.get_values_for_type(x509.DNSName)
     assert "192.0.2.10" in [str(value) for value in san.get_values_for_type(x509.IPAddress)]
-
-
-def test_verify_rejects_unrelated_certificate(authority: CertificateAuthority, tmp_path: Path) -> None:
-    other = CertificateAuthority(
-        cert_path=str(tmp_path / "other-ca.crt"), key_path=str(tmp_path / "other-ca.key")
-    )
-    other.ensure_ca()
-    foreign = other.issue(common_name="rogue", tenant_id=uuid.uuid4())
-    assert authority.verify(foreign.certificate_pem) is False
-
-
-def test_verify_rejects_malformed_pem(authority: CertificateAuthority) -> None:
-    assert authority.verify("not a certificate") is False
 
 
 def test_crl_contains_revoked_serial(authority: CertificateAuthority) -> None:

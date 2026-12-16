@@ -12,7 +12,7 @@ cookies.txt
 /pki-secret*.yaml
 /backend/pki-secret*.yaml
 /deploy/k8s/pki-secret*.yaml
-backups/
+/backups/
 *.sql.gz
 
 # ---------------------------------------------------------------- python
@@ -21,8 +21,10 @@ __pycache__/
 *.py[cod]
 *.egg-info/
 .eggs/
-build/
-dist/
+/build/
+/dist/
+/backend/build/
+/backend/dist/
 .venv/
 venv/
 .pytest_cache/
