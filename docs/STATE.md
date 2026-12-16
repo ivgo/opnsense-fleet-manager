@@ -115,7 +115,7 @@ npm run lint && npm run typecheck && npm test -- --run && npm run build
 ```
 
 Ожидаемые значения на этом срезе: ruff — `152 files already formatted`;
-OpenAPI — 230 paths / 310 schemas; frontend — 28 тестов в 6 файлах.
+OpenAPI — 235 paths / 310 schemas; frontend — 28 тестов в 6 файлах.
 
 ### 4.2 Точечные тесты
 
