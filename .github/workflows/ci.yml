@@ -76,21 +76,6 @@ jobs:
         working-directory: backend
         run: .venv/bin/mypy app
 
-      - name: Import the application and build the OpenAPI document
-        working-directory: backend
-        env:
-          ENVIRONMENT: testing
-          SECRET_KEY: ci-only-secret-key-0123456789abcdef0123456789
-          S3_ENDPOINT: http://127.0.0.1:9
-          OTEL_ENABLED: "false"
-        run: |
-          .venv/bin/python -c "
-          from app.main import app
-          spec = app.openapi()
-          assert len(spec['paths']) >= 150, len(spec['paths'])
-          print('paths', len(spec['paths']), 'schemas', len(spec['components']['schemas']))
-          "
-
       - name: OpenAPI drift check
         # The committed specification must match the router tree, so a
         # contract change cannot land without the regenerated document.
