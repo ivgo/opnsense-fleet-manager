@@ -87,6 +87,10 @@ jobs:
       - name: Alembic migration round-trip
         working-directory: backend
         env:
+          ENVIRONMENT: testing
+          SECRET_KEY: ci-only-secret-key-0123456789abcdef0123456789
+          S3_ENDPOINT: http://127.0.0.1:9
+          OTEL_ENABLED: "false"
           DATABASE_URL: postgresql+asyncpg://ofme:ofme@127.0.0.1:55432/ofme_test
         run: |
           .venv/bin/alembic upgrade head
