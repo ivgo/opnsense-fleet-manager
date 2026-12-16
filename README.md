@@ -176,9 +176,10 @@ See [AUDIT_REPORT.md](./AUDIT_REPORT.md) for detailed instructions.
 ## Verification
 
 ```bash
-make check      # ruff, pytest, eslint, vitest
-make openapi    # regenerate api/openapi.{yaml,json} from the app
-make grpc       # regenerate stubs from proto/fleet.proto
+make check          # ruff, pytest, eslint, vitest
+make openapi        # regenerate api/openapi.{yaml,json} from the app
+make openapi-check  # verify committed api/openapi.{yaml,json} (same as CI)
+make grpc           # regenerate stubs from proto/fleet.proto
 make helm-lint
 make k8s-dry-run
 ```

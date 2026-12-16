@@ -208,7 +208,7 @@ piece, so the boundary is auditable rather than implied.
 | gRPC | ✅ | `proto/fleet.proto` — `ofme.fleet.v1.FleetRegistry` (`GetDevice`, `ListDevices`, `GetFleetSummary`), static `x-ofme-token`, disabled by default |
 | Pagination, filtering, sorting | ✅ | `Page[T]`, `page/size/sort/order`, per-resource filters |
 | Health/readiness/metrics | ✅ | `/healthz`, `/api/v1/health/live|ready`, `/metrics` |
-| OpenAPI drift check in CI | ✅ | `python scripts/export_openapi.py --check`; `Makefile openapi` regenerates YAML + JSON |
+| OpenAPI drift check in CI | ✅ | `python scripts/export_openapi.py --check`; `make openapi-check` runs the same check locally; `make openapi` regenerates YAML + JSON |
 
 REST surface by domain (counted from `api/openapi.yaml`):
 
@@ -432,6 +432,9 @@ python scripts/export_openapi.py --check
 
 cd ../frontend
 npm run lint && npm run typecheck && npm test -- --run && npm run build
+
+cd ..                                 # repository root
+make openapi-check                    # YAML + JSON drift check, same as CI
 ```
 
 ---

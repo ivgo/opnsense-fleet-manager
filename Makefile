@@ -125,6 +125,11 @@ openapi: ## Regenerate api/openapi.{yaml,json} from the application
 	cd $(BACKEND_DIR) && python scripts/export_openapi.py
 	cd $(BACKEND_DIR) && python scripts/export_openapi.py -o ../api/openapi.json
 
+.PHONY: openapi-check
+openapi-check: ## Verify api/openapi.{yaml,json} match the application (same as CI)
+	cd $(BACKEND_DIR) && python scripts/export_openapi.py --check
+	cd $(BACKEND_DIR) && python scripts/export_openapi.py --check -o ../api/openapi.json
+
 .PHONY: grpc
 grpc: ## Regenerate Python gRPC stubs from proto/fleet.proto
 	cd $(BACKEND_DIR) && python scripts/generate_grpc.py
