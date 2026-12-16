@@ -6,7 +6,9 @@ cookies.txt
 *.pem
 *.key
 !deploy/**/secret.example.yaml
-pki/
+/pki/
+/backend/pki/
+/deploy/k8s/pki/
 backups/
 *.sql.gz
 
