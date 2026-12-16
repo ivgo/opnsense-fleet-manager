@@ -9,6 +9,9 @@ cookies.txt
 /pki/
 /backend/pki/
 /deploy/k8s/pki/
+/pki-secret*.yaml
+/backend/pki-secret*.yaml
+/deploy/k8s/pki-secret*.yaml
 backups/
 *.sql.gz
 
