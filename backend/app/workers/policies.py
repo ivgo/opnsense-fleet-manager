@@ -39,10 +39,7 @@ async def _drift_scan(
                 "report_id": str(report.id),
                 "device_id": str(report.device_id),
                 "status": report.status.value,
-                "severity": report.severity.value
-                if hasattr(report.severity, "value")
-                else str(report.severity),
-                "findings": len(report.findings or []),
+                "differences": len(report.differences or []),
             }
             for report in tenant_reports
         )

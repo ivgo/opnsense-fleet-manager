@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -65,7 +66,7 @@ async def get_info(
     from app.workers.pgbackrest import _run_info
 
     try:
-        result = await session.run_in_threadpool(_run_info)
+        result = await asyncio.to_thread(_run_info)
         return {
             "command": result["command"],
             "output": result["stdout"],
@@ -91,7 +92,7 @@ async def verify_repository(
     from app.workers.pgbackrest import _run_verify
 
     try:
-        result = await session.run_in_threadpool(_run_verify)
+        result = await asyncio.to_thread(_run_verify)
         return Message(message="Repository verified", detail={"output": result["stdout"]})
     except Exception as exc:
         raise HTTPException(status_code=500, detail=f"pgBackRest verify failed: {exc}") from exc
@@ -113,7 +114,7 @@ async def expire_repository(
     from app.workers.pgbackrest import _run_expire
 
     try:
-        result = await session.run_in_threadpool(_run_expire)
+        result = await asyncio.to_thread(_run_expire)
         return Message(message="Retention applied", detail={"output": result["stdout"]})
     except Exception as exc:
         raise HTTPException(status_code=500, detail=f"pgBackRest expire failed: {exc}") from exc

@@ -99,6 +99,11 @@ ignore = ["S101", "B008", "S105", "S106", "S108", "ASYNC109"]
 [tool.mypy]
 python_version = "3.13"
 plugins = ["pydantic.mypy"]
+# app/ and several subpackages are namespace packages (no __init__.py). Resolve
+# modules from the backend directory so app/core/config.py and
+# app/schemas/config.py do not collide as a top-level module named "config".
+explicit_package_bases = true
+mypy_path = "$MYPY_CONFIG_FILE_DIR"
 ignore_missing_imports = true
 warn_unused_ignores = false
 disallow_untyped_defs = false

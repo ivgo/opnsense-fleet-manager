@@ -11,11 +11,12 @@ import uuid
 from datetime import datetime
 from enum import Enum
 
-from sqlalchemy import Column, DateTime, ForeignKey, Index, String
+from sqlalchemy import DateTime, ForeignKey, Index, String
 from sqlalchemy import Enum as SAEnum
 from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.orm import Mapped, mapped_column
 
-from app.db.base import Base
+from app.db.base import Base, utcnow
 
 
 class ClientSource(str, Enum):
@@ -37,21 +38,31 @@ class ClientDevice(Base):
         Index("ix_client_devices_tenant_source", "tenant_id", "source"),
     )
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    tenant_id = Column(UUID(as_uuid=True), nullable=False, index=True)
-    device_id = Column(UUID(as_uuid=True), ForeignKey("devices.id"), nullable=True, index=True)
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False, index=True)
+    device_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("devices.id"), nullable=True, index=True
+    )
 
-    mac_address = Column(String(17), nullable=False)  # AA:BB:CC:DD:EE:FF
-    ip_address = Column(String, nullable=True)
-    hostname = Column(String, nullable=True)
-    vendor = Column(String, nullable=True)
+    mac_address: Mapped[str] = mapped_column(String(17), nullable=False)  # AA:BB:CC:DD:EE:FF
+    ip_address: Mapped[str | None] = mapped_column(String, nullable=True)
+    hostname: Mapped[str | None] = mapped_column(String, nullable=True)
+    vendor: Mapped[str | None] = mapped_column(String, nullable=True)
 
-    source = Column(SAEnum(ClientSource), nullable=False)
-    status = Column(SAEnum(ClientStatus), nullable=False, default=ClientStatus.ACTIVE)
-    paused_until = Column(DateTime, nullable=True)
+    source: Mapped[ClientSource] = mapped_column(
+        SAEnum(ClientSource, native_enum=False, length=16), nullable=False
+    )
+    status: Mapped[ClientStatus] = mapped_column(
+        SAEnum(ClientStatus, native_enum=False, length=16),
+        nullable=False,
+        default=ClientStatus.ACTIVE,
+    )
+    paused_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
-    first_seen = Column(DateTime, nullable=False, default=datetime.utcnow)
-    last_seen = Column(DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
+    first_seen: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+    last_seen: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow
+    )
 
     def __repr__(self) -> str:
         return f"<ClientDevice {self.mac_address} ({self.ip_address}) status={self.status}>"

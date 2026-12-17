@@ -18,6 +18,7 @@ from app.models.config import (
 from app.models.enums import *  # noqa: F403
 from app.models.ha import HaCluster, HaNode
 from app.models.identity import ApiKey, Permission, RefreshToken, Role, Tenant, User, user_roles
+from app.models.inventory import ClientDevice
 from app.models.metrics import DeviceMetric, DeviceTelemetrySnapshot
 from app.models.operations import Alert, AlertRule, Backup, Job, Notification, Task
 from app.models.policy import ChangeRequest, DriftReport, GitRepository, Policy, PolicyDeployment
@@ -49,6 +50,7 @@ __all__ = [
     "DeviceGroup",
     "Device",
     "DeviceCertificate",
+    "ClientDevice",
     # configuration
     "Template",
     "FirewallRule",

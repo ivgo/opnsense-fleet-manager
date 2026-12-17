@@ -5,10 +5,9 @@ from __future__ import annotations
 import uuid
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.config import settings
 from app.core.logging import get_logger
 from app.models.inventory import ClientDevice, ClientSource, ClientStatus
 from app.repositories import UnitOfWork
@@ -163,6 +162,30 @@ class InventoryService:
         self.tenant_id = tenant_id
         self.uow = UnitOfWork(session, tenant_id)
 
+    async def _apply_alias_change(self, client: ClientDevice, *, remove: bool) -> str | None:
+        """Update the BLOCKED_CLIENTS alias on the device that reported the client.
+
+        Returns the device name when the OPNsense API was called, or None when
+        the client has no reporting device with a management address.
+        """
+        if client.device_id is None:
+            return None
+        device = await self.uow.devices.get(client.device_id)
+        if device is None or not device.ip_address:
+            return None
+
+        from app.integrations.opnsense.client import client_for
+        from app.services.devices import DeviceService
+
+        base_url, api_key, api_secret = await DeviceService(self.session, self.tenant_id).credentials(device)
+        async with client_for(base_url, api_key, api_secret) as opnsense:
+            if remove:
+                await opnsense.remove_from_alias(self.BLOCKED_ALIAS_NAME, client.mac_address)
+            else:
+                await opnsense.add_to_alias(self.BLOCKED_ALIAS_NAME, client.mac_address)
+            await opnsense.apply_firewall_rules()
+        return device.name
+
     async def block_client(self, mac: str, reason: str | None = None) -> bool:
         """Block a client by adding to firewall alias."""
         mac_normalized = mac.upper().replace("-", ":")
@@ -181,23 +204,13 @@ class InventoryService:
         client.paused_until = None
 
         # Add to firewall alias via OPNsense API
-        device = await self.uow.devices.get(client.device_id)
-        if device and device.api_url:
-            try:
-                from app.integrations.opnsense.client import OpnsenseClient
-
-                client_instance = OpnsenseClient(
-                    device.api_url,
-                    device.api_key,
-                    device.api_secret,
-                    verify_tls=settings.OPNsense_VERIFY_TLS,
-                )
-                await client_instance.add_to_alias(self.BLOCKED_ALIAS_NAME, client.mac_address)
-                await client_instance.apply_firewall_rules()
-                log.info(f"Blocked client {mac_normalized} on device {device.name}")
-            except Exception as e:
-                log.error(f"Failed to block client {mac_normalized}: {e}")
-                return False
+        try:
+            device_name = await self._apply_alias_change(client, remove=False)
+            if device_name:
+                log.info(f"Blocked client {mac_normalized} on device {device_name}")
+        except Exception as e:
+            log.error(f"Failed to block client {mac_normalized}: {e}")
+            return False
 
         return True
 
@@ -220,23 +233,13 @@ class InventoryService:
         client.paused_until = paused_until
 
         # Add to firewall alias
-        device = await self.uow.devices.get(client.device_id)
-        if device and device.api_url:
-            try:
-                from app.integrations.opnsense.client import OpnsenseClient
-
-                client_instance = OpnsenseClient(
-                    device.api_url,
-                    device.api_key,
-                    device.api_secret,
-                    verify_tls=settings.OPNsense_VERIFY_TLS,
-                )
-                await client_instance.add_to_alias(self.BLOCKED_ALIAS_NAME, client.mac_address)
-                await client_instance.apply_firewall_rules()
+        try:
+            device_name = await self._apply_alias_change(client, remove=False)
+            if device_name:
                 log.info(f"Paused client {mac_normalized} for {minutes} minutes")
-            except Exception as e:
-                log.error(f"Failed to pause client {mac_normalized}: {e}")
-                return False
+        except Exception as e:
+            log.error(f"Failed to pause client {mac_normalized}: {e}")
+            return False
 
         return True
 
@@ -258,30 +261,24 @@ class InventoryService:
         client.paused_until = None
 
         # Remove from firewall alias
-        device = await self.uow.devices.get(client.device_id)
-        if device and device.api_url:
-            try:
-                from app.integrations.opnsense.client import OpnsenseClient
-
-                client_instance = OpnsenseClient(
-                    device.api_url,
-                    device.api_key,
-                    device.api_secret,
-                    verify_tls=settings.OPNsense_VERIFY_TLS,
-                )
-                await client_instance.remove_from_alias(self.BLOCKED_ALIAS_NAME, client.mac_address)
-                await client_instance.apply_firewall_rules()
-                log.info(f"Unblocked client {mac_normalized} on device {device.name}")
-            except Exception as e:
-                log.error(f"Failed to unblock client {mac_normalized}: {e}")
-                return False
+        try:
+            device_name = await self._apply_alias_change(client, remove=True)
+            if device_name:
+                log.info(f"Unblocked client {mac_normalized} on device {device_name}")
+        except Exception as e:
+            log.error(f"Failed to unblock client {mac_normalized}: {e}")
+            return False
 
         return True
 
     async def get_active_count(self) -> int:
         """Get count of active clients."""
-        stmt = select(ClientDevice).where(
-            ClientDevice.tenant_id == self.tenant_id,
-            ClientDevice.status == ClientStatus.ACTIVE,
+        stmt = (
+            select(func.count())
+            .select_from(ClientDevice)
+            .where(
+                ClientDevice.tenant_id == self.tenant_id,
+                ClientDevice.status == ClientStatus.ACTIVE,
+            )
         )
-        return int((await self.session.execute(stmt)).scalars().count())
+        return int((await self.session.execute(stmt)).scalar_one())

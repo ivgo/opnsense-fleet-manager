@@ -171,7 +171,7 @@ class SamlProvider:
 
     def _sign_query(self, query: str, relay_state: str, encoded: str) -> str:
         from cryptography.hazmat.primitives import hashes, serialization
-        from cryptography.hazmat.primitives.asymmetric import padding
+        from cryptography.hazmat.primitives.asymmetric import padding, rsa
 
         sig_alg = "http://www.w3.org/2001/04/xmldsig-more#rsa-sha256"
         signed = (
@@ -179,6 +179,9 @@ class SamlProvider:
             f"{urlencode({'': relay_state})[1:]}&SigAlg={urlencode({'': sig_alg})[1:]}"
         )
         key = serialization.load_pem_private_key(settings.SAML_SP_KEY.encode("utf-8"), None)
+        if not isinstance(key, rsa.RSAPrivateKey):
+            log.error("saml.sp_key_not_rsa")
+            raise RuntimeError("SAML SP private key must be RSA")
         signature = key.sign(signed.encode("utf-8"), padding.PKCS1v15(), hashes.SHA256())
         sig_alg_param = urlencode({"": sig_alg})[1:]
         signature_param = urlencode({"": base64.b64encode(signature).decode()})[1:]

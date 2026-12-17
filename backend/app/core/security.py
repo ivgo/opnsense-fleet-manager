@@ -31,7 +31,7 @@ def _get_settings():
     return settings
 
 
-TokenType = Literal["access", "refresh", "enrollment", "mfa_challenge", "oidc_state", "ws"]
+TokenType = Literal["access", "refresh", "enrollment", "mfa_challenge", "oidc_state", "saml_state", "ws"]
 
 # Cache for loaded keys
 _private_key: bytes | None = None

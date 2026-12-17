@@ -210,7 +210,7 @@ class DeviceService:
                 path = f"devices/{device_id}"
                 existing = await secret_backend().get(path) or {}
                 existing["api_key_encrypted"] = encrypt_secret(api_key)
-                await secret_backend.put(path, existing)
+                await secret_backend().put(path, existing)
             else:
                 device.api_key_encrypted = encrypt_secret(api_key)
         elif api_secret:
@@ -218,7 +218,7 @@ class DeviceService:
                 path = f"devices/{device_id}"
                 existing = await secret_backend().get(path) or {}
                 existing["api_secret_encrypted"] = encrypt_secret(api_secret)
-                await secret_backend.put(path, existing)
+                await secret_backend().put(path, existing)
             else:
                 device.api_secret_encrypted = encrypt_secret(api_secret)
 
@@ -268,7 +268,7 @@ class DeviceService:
         sort: str = "created_at",
         order: str = "desc",
     ) -> tuple[list[Device], int]:
-        filters = {"site_id": site_id, "group_id": group_id}
+        filters: dict[str, object] = {"site_id": site_id, "group_id": group_id}
         if status:
             filters["status"] = status
         return await self.uow.devices.list(

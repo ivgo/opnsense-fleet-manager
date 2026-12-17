@@ -376,6 +376,7 @@ async def oidc_authorize(tenant: str | None = None, entra: bool = False) -> Oidc
 async def oidc_callback(
     payload: OidcCallback,
     request: Request,
+    response: Response,
     session: SessionDep,
     ip: ClientIP,
 ) -> LoginResponse:
@@ -403,7 +404,7 @@ async def oidc_callback(
     outcome = await service._finish_external_login(  # noqa: SLF001
         user, ip=ip, user_agent=await get_user_agent(request), action="auth.login_oidc"
     )
-    return _response(outcome)
+    return _response(outcome, response)
 
 
 # --------------------------------------------------------------------------- SAML
