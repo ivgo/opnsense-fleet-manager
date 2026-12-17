@@ -56,7 +56,7 @@ class BackupRepository(BaseRepository[Backup]):
 
     async def storage_usage(self) -> int:
         stmt = select(func.coalesce(func.sum(Backup.size_bytes), 0)).where(Backup.tenant_id == self.tenant_id)
-        return int((await self.session.execute(stmt)).scalar_one())
+        return int((await self.session.execute(stmt)).scalar_one() or 0)
 
 
 class AlertRuleRepository(BaseRepository[AlertRule]):
@@ -76,7 +76,7 @@ class AlertRepository(BaseRepository[Alert]):
         stmt = select(func.count()).select_from(
             self.query().where(Alert.status == AlertStatus.FIRING).subquery()
         )
-        return int((await self.session.execute(stmt)).scalar_one())
+        return int((await self.session.execute(stmt)).scalar_one() or 0)
 
     async def by_fingerprint(self, fingerprint: str) -> Alert | None:
         stmt = self.query().where(Alert.fingerprint == fingerprint, Alert.status == AlertStatus.FIRING)

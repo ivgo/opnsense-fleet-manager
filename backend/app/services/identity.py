@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import builtins
 import uuid
 
 from sqlalchemy import func, select
@@ -152,7 +153,7 @@ class TenantService:
 
 class RoleService:
     def __init__(
-        self, session: AsyncSession, tenant_id: uuid.UUID, actor_id: uuid.UUID | None = None
+        self, session: AsyncSession, tenant_id: uuid.UUID | None, actor_id: uuid.UUID | None = None
     ) -> None:
         self.session = session
         self.tenant_id = tenant_id
@@ -208,7 +209,7 @@ class RoleService:
         return role
 
     @staticmethod
-    def _validate_permissions(codes: list[str]) -> None:
+    def _validate_permissions(codes: builtins.list[str]) -> None:
         from app.rbac.permissions import P
 
         valid = {p.value for p in P}
@@ -217,7 +218,7 @@ class RoleService:
             raise BadRequestError(f"Unknown permissions: {', '.join(unknown)}")
 
     @staticmethod
-    def matrix() -> list[dict]:
+    def matrix() -> builtins.list[dict]:
         return [
             {
                 "role": role.value,

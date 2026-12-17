@@ -307,13 +307,13 @@ async def agent_telemetry(
 async def agent_config(device: AgentDevice, session: SessionDep) -> dict[str, Any]:
     tenant_id = device.tenant_id
 
+    rule_filters = [FirewallRule.device_id == device.id]
+    if device.group_id:
+        rule_filters.append(FirewallRule.group_id == device.group_id)
     rules_stmt = select(FirewallRule).where(
         FirewallRule.tenant_id == tenant_id,
         FirewallRule.deleted_at.is_(None),
-        or_(
-            FirewallRule.device_id == device.id,
-            FirewallRule.group_id == device.group_id if device.group_id else False,
-        ),
+        or_(*rule_filters),
     )
     rules = (await session.execute(rules_stmt.order_by(FirewallRule.order_index.asc()))).scalars().all()
 

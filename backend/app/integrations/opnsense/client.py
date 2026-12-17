@@ -442,6 +442,7 @@ class OpnsenseClient:
                 },
             )
 
+        assert alias_content is not None
         current_content = alias_content.get("content", "")
         if address not in current_content:
             new_content = f"{current_content}\n{address}" if current_content else address
@@ -473,6 +474,7 @@ class OpnsenseClient:
         if not alias_uuid:
             return {"status": "ok", "message": f"Alias {alias_name} not found"}
 
+        assert alias_content is not None
         current_content = alias_content.get("content", "")
         new_content = "\n".join(line for line in current_content.split("\n") if line.strip() != address)
 
@@ -546,9 +548,7 @@ class OpnsenseClient:
     async def upload_config(self, payload: bytes) -> dict[str, Any]:
         files = {"xml": ("config.xml", payload, "application/xml")}
         try:
-            response = await self._client.post(
-                "/api/core/backup/restore", files=files, headers={"Content-Type": None}
-            )
+            response = await self._client.post("/api/core/backup/restore", files=files)
         except httpx.HTTPError as exc:
             raise UpstreamError(f"Configuration restore failed: {exc}") from exc
         if response.status_code >= 400:

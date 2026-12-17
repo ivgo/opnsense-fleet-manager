@@ -6,7 +6,7 @@ import contextlib
 import uuid
 from datetime import UTC, datetime
 
-from croniter import croniter
+from croniter import croniter  # type: ignore[import-untyped]
 from fastapi import APIRouter, Depends, Query, status
 from pydantic import BaseModel, Field
 

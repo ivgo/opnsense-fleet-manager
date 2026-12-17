@@ -16,7 +16,7 @@ M = TypeVar("M", bound=BaseModel)
 
 def paginate(items: Sequence[Any], total: int, pagination: Pagination, schema: type[M]) -> Any:
     meta: PageMeta = page_meta(pagination.page, pagination.size, total)
-    return PageResponse[schema](
+    return PageResponse[schema](  # type: ignore[valid-type]
         items=[schema.model_validate(item) for item in items],
         meta=meta,
     )

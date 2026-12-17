@@ -31,7 +31,7 @@ from app.core.security import (
     verify_password,
     verify_totp,
 )
-from app.models.enums import AuthProvider, RoleName, TenantStatus, UserStatus
+from app.models.enums import AuditResult, AuthProvider, RoleName, TenantStatus, UserStatus
 from app.models.identity import ApiKey, RefreshToken, Role, User
 from app.repositories.identity import (
     ApiKeyRepository,
@@ -168,7 +168,7 @@ class AuthService:
                 resource_id=username,
                 tenant_id=tenant_id,
                 actor=username,
-                result="failure",
+                result=AuditResult.FAILURE,
                 ip_address=ip,
                 user_agent=user_agent,
                 error="invalid_credentials",

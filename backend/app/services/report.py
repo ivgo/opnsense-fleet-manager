@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import builtins
 import hashlib
 import io
 import uuid
@@ -355,7 +356,7 @@ class ReportService:
         doc.build(story)
         return buffer.getvalue()
 
-    async def _compliance_rows(self) -> list[Any]:
+    async def _compliance_rows(self) -> builtins.list[Any]:
         rows: list[Any] = []
         for framework in ComplianceFramework:
             latest = await self.uow.compliance.latest(framework.value, limit=1)
@@ -363,7 +364,7 @@ class ReportService:
                 rows.append(latest[0])
         return rows
 
-    async def _traffic_rows(self) -> list[dict[str, Any]]:
+    async def _traffic_rows(self) -> builtins.list[dict[str, Any]]:
         data = await MetricQueryService(self.session, self.tenant_id).fleet_traffic("wan", hours=24)
         return list(data["devices"])[:20]
 

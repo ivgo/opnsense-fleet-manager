@@ -7,10 +7,12 @@ import os
 import uuid
 from dataclasses import dataclass
 from pathlib import Path
+from typing import cast
 
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec, rsa
+from cryptography.hazmat.primitives.asymmetric.types import CertificateIssuerPrivateKeyTypes
 from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID, ObjectIdentifier
 
 from app.core.config import settings
@@ -46,7 +48,7 @@ class CertificateAuthority:
         self.cert_path = Path(cert_path or settings.PKI_CA_CERT_PATH)
         self.key_path = Path(key_path or settings.PKI_CA_KEY_PATH)
         self._cert: x509.Certificate | None = None
-        self._key = None
+        self._key: CertificateIssuerPrivateKeyTypes | None = None
 
     # ------------------------------------------------------------------ lifecycle
     def ensure_ca(self) -> None:
@@ -106,7 +108,10 @@ class CertificateAuthority:
         if self._cert is not None and self._key is not None:
             return
         self._cert = x509.load_pem_x509_certificate(self.cert_path.read_bytes())
-        self._key = serialization.load_pem_private_key(self.key_path.read_bytes(), password=None)
+        self._key = cast(
+            CertificateIssuerPrivateKeyTypes,
+            serialization.load_pem_private_key(self.key_path.read_bytes(), password=None),
+        )
         log.info(
             "pki.ca_loaded",
             subject=self._cert.subject.rfc4514_string(),

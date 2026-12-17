@@ -86,6 +86,6 @@ class HaNode(UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampMixin, Base):
     status: Mapped[str] = mapped_column(String(32), default="unknown", nullable=False)
     vip_uuid: Mapped[str | None] = mapped_column(String(64))
     last_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    details: Mapped[dict] = mapped_column(MutableDict.as_mutable(JSONB), default=dict)
+    details: Mapped[dict] = mapped_column(MutableDict.as_mutable(JSONB()), default=dict)
 
     cluster: Mapped[HaCluster] = relationship(back_populates="nodes", lazy="noload")

@@ -33,14 +33,14 @@ class ComplianceReport(UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampMixin, B
     framework: Mapped[ComplianceFramework] = mapped_column(
         SAEnum(ComplianceFramework, native_enum=False, length=32), nullable=False
     )
-    scope: Mapped[dict] = mapped_column(MutableDict.as_mutable(JSONB), default=dict)
+    scope: Mapped[dict] = mapped_column(MutableDict.as_mutable(JSONB()), default=dict)
     status: Mapped[str] = mapped_column(String(32), default="completed", nullable=False)
     score: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
     controls_total: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     controls_passed: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     controls_failed: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
-    findings: Mapped[list] = mapped_column(MutableList.as_mutable(JSONB), default=list)
-    controls: Mapped[list] = mapped_column(MutableList.as_mutable(JSONB), default=list)
+    findings: Mapped[list] = mapped_column(MutableList.as_mutable(JSONB()), default=list)
+    controls: Mapped[list] = mapped_column(MutableList.as_mutable(JSONB()), default=list)
     summary: Mapped[str | None] = mapped_column(Text)
     artifact_key: Mapped[str | None] = mapped_column(String(512))
     generated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)

@@ -348,6 +348,7 @@ class VpnPolicyDeployer:
                 "mtu": str(_DEFAULT_WIREGUARD_MTU),
                 "tunneladdress": address,
             }
+            server_uuid: str | None
             if server_row is not None and server_row.get("uuid"):
                 server_uuid = str(server_row["uuid"])
                 if needs_update(server_row, server_payload):
@@ -527,6 +528,7 @@ class VpnPolicyDeployer:
                 description = str(plan["phase1"]["descr"])
                 desired.add(description)
                 row = _find_policy_object(phase1_rows, "descr", description)
+                phase1_uuid: str | None
                 if row is not None and row.get("uuid"):
                     phase1_uuid = str(row["uuid"])
                     if needs_update(row, plan["phase1"]):

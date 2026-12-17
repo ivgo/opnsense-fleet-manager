@@ -44,10 +44,10 @@ class SdwanTopology(UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampMixin, Soft
         SAEnum(TopologyType, native_enum=False, length=32), default=TopologyType.HUB_SPOKE, nullable=False
     )
     status: Mapped[str] = mapped_column(String(32), default="draft", nullable=False)
-    configuration: Mapped[dict] = mapped_column(MutableDict.as_mutable(JSONB), default=dict)
-    routing_config: Mapped[dict] = mapped_column(MutableDict.as_mutable(JSONB), default=dict)
-    hub_device_ids: Mapped[list] = mapped_column(MutableList.as_mutable(JSONB), default=list)
-    spoke_device_ids: Mapped[list] = mapped_column(MutableList.as_mutable(JSONB), default=list)
+    configuration: Mapped[dict] = mapped_column(MutableDict.as_mutable(JSONB()), default=dict)
+    routing_config: Mapped[dict] = mapped_column(MutableDict.as_mutable(JSONB()), default=dict)
+    hub_device_ids: Mapped[list] = mapped_column(MutableList.as_mutable(JSONB()), default=list)
+    spoke_device_ids: Mapped[list] = mapped_column(MutableList.as_mutable(JSONB()), default=list)
     created_by: Mapped[uuid.UUID | None] = mapped_column(PGUUID(as_uuid=True), ForeignKey("users.id"))
 
     tunnels: Mapped[list[VpnTunnel]] = relationship(back_populates="topology", lazy="noload")
@@ -84,7 +84,7 @@ class VpnTunnel(UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampMixin, Base):
     tunnel_address_remote: Mapped[str | None] = mapped_column(String(64))
     endpoint_local: Mapped[str | None] = mapped_column(String(255))
     endpoint_remote: Mapped[str | None] = mapped_column(String(255))
-    allowed_ips: Mapped[list] = mapped_column(MutableList.as_mutable(JSONB), default=list)
+    allowed_ips: Mapped[list] = mapped_column(MutableList.as_mutable(JSONB()), default=list)
     keepalive: Mapped[int] = mapped_column(Integer, default=25, nullable=False)
     mtu: Mapped[int] = mapped_column(Integer, default=1420, nullable=False)
     status: Mapped[TunnelStatus] = mapped_column(
@@ -94,8 +94,8 @@ class VpnTunnel(UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampMixin, Base):
         SAEnum(HealthStatus, native_enum=False, length=16), default=HealthStatus.UNKNOWN, nullable=False
     )
     last_handshake_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    metrics: Mapped[dict] = mapped_column(MutableDict.as_mutable(JSONB), default=dict)
-    config: Mapped[dict] = mapped_column(MutableDict.as_mutable(JSONB), default=dict)
+    metrics: Mapped[dict] = mapped_column(MutableDict.as_mutable(JSONB()), default=dict)
+    config: Mapped[dict] = mapped_column(MutableDict.as_mutable(JSONB()), default=dict)
 
     topology: Mapped[SdwanTopology] = relationship(back_populates="tunnels", lazy="noload")
     links: Mapped[list[SdwanLink]] = relationship(back_populates="tunnel", lazy="noload")
@@ -126,7 +126,7 @@ class SdwanLink(UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampMixin, Base):
     sla_latency_ms: Mapped[float] = mapped_column(Float, default=150.0, nullable=False)
     sla_loss_pct: Mapped[float] = mapped_column(Float, default=1.0, nullable=False)
     measured_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    metadata_: Mapped[dict] = mapped_column("metadata", MutableDict.as_mutable(JSONB), default=dict)
+    metadata_: Mapped[dict] = mapped_column("metadata", MutableDict.as_mutable(JSONB()), default=dict)
 
     tunnel: Mapped[VpnTunnel | None] = relationship(back_populates="links", lazy="noload")
 
@@ -144,8 +144,8 @@ class TrafficPolicy(UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampMixin, Base
         default=SteeringStrategy.LOWEST_LATENCY,
         nullable=False,
     )
-    match: Mapped[dict] = mapped_column(MutableDict.as_mutable(JSONB), default=dict)
-    preferred_link_ids: Mapped[list] = mapped_column(MutableList.as_mutable(JSONB), default=list)
+    match: Mapped[dict] = mapped_column(MutableDict.as_mutable(JSONB()), default=dict)
+    preferred_link_ids: Mapped[list] = mapped_column(MutableList.as_mutable(JSONB()), default=list)
     priority: Mapped[int] = mapped_column(Integer, default=100, nullable=False)
     enabled: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
 

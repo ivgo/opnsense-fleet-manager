@@ -71,10 +71,16 @@ class OidcProvider:
             response = await client.get(url)
         if response.status_code != 200:
             raise UpstreamError(f"OIDC discovery failed: {response.status_code}")
-        self._discovery = response.json()
+        payload = response.json()
+        if not isinstance(payload, dict):
+            raise UpstreamError("OIDC discovery returned a non-object document")
+        jwks_uri = payload.get("jwks_uri")
+        if not isinstance(jwks_uri, str) or not jwks_uri:
+            raise UpstreamError("OIDC discovery document has no jwks_uri")
+        self._discovery = payload
         self._discovery_at = time.time()
-        self._jwks = PyJWKClient(self._discovery["jwks_uri"])
-        return self._discovery
+        self._jwks = PyJWKClient(jwks_uri)
+        return payload
 
     async def authorization_url(self, state: str, nonce: str) -> str:
         meta = await self.discovery()

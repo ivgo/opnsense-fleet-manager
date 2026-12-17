@@ -11,11 +11,12 @@ import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from itertools import combinations
-from typing import Any
+from typing import Any, cast
 
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
+from cryptography.hazmat.primitives.asymmetric.types import CertificateIssuerPrivateKeyTypes
 from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey
 from cryptography.hazmat.primitives.serialization import (
     Encoding,
@@ -254,7 +255,10 @@ def _generate_ca(common_name: str) -> tuple[str, str]:
 
 def _generate_certificate(ca_cert_pem: str, ca_key_pem: str, common_name: str) -> tuple[str, str]:
     ca_certificate = x509.load_pem_x509_certificate(ca_cert_pem.encode())
-    ca_key = serialization.load_pem_private_key(ca_key_pem.encode(), password=None)
+    ca_key = cast(
+        CertificateIssuerPrivateKeyTypes,
+        serialization.load_pem_private_key(ca_key_pem.encode(), password=None),
+    )
     key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
     now = datetime.now(UTC)
     certificate = (
@@ -519,23 +523,23 @@ class TopologyService:
 
         links = await self.uow.links.for_topology(topology_id)
         link_by_tunnel = {link.tunnel_id: link for link in links if link.tunnel_id}
-        edges = [
-            TopologyEdge(
-                id=tunnel.id,
-                source=tunnel.local_device_id,
-                target=tunnel.remote_device_id,
-                status=tunnel.status.value if hasattr(tunnel.status, "value") else str(tunnel.status),
-                health=tunnel.health_status.value
-                if hasattr(tunnel.health_status, "value")
-                else str(tunnel.health_status),
-                latency_ms=link_by_tunnel.get(tunnel.id).latency_ms
-                if link_by_tunnel.get(tunnel.id)
-                else None,
-                loss_pct=link_by_tunnel.get(tunnel.id).loss_pct if link_by_tunnel.get(tunnel.id) else None,
-                label=tunnel.name,
+        edges: list[TopologyEdge] = []
+        for tunnel in tunnels:
+            link = link_by_tunnel.get(tunnel.id)
+            edges.append(
+                TopologyEdge(
+                    id=tunnel.id,
+                    source=tunnel.local_device_id,
+                    target=tunnel.remote_device_id,
+                    status=tunnel.status.value if hasattr(tunnel.status, "value") else str(tunnel.status),
+                    health=tunnel.health_status.value
+                    if hasattr(tunnel.health_status, "value")
+                    else str(tunnel.health_status),
+                    latency_ms=link.latency_ms if link else None,
+                    loss_pct=link.loss_pct if link else None,
+                    label=tunnel.name,
+                )
             )
-            for tunnel in tunnels
-        ]
         return TopologyGraph(
             topology_id=topology.id,
             name=topology.name,
@@ -915,6 +919,7 @@ class TunnelProvisioner:
             changed = False
             servers = await client.search_wireguard_servers()
             row = _match_row(servers, "name", tunnel.interface_name)
+            server_uuid: str | None
             if row is not None and row.get("uuid"):
                 server_uuid = str(row["uuid"])
                 if needs_update(row, server_payload):
@@ -1145,7 +1150,7 @@ class TunnelProvisioner:
     async def _push_ca(self, client, ca: OpenVpnCa) -> str:
         row = _find_managed(await client.search_cas(), "descr", _ca_descr(ca))
         if row is not None:
-            ref = str(row.get("refid") or row.get("uuid") or "")
+            ref: str | None = str(row.get("refid") or row.get("uuid") or "")
             if ref:
                 ca.ca_ref = ref
                 return ref
@@ -1170,7 +1175,7 @@ class TunnelProvisioner:
     async def _push_certificate(self, client, certificate: OpenVpnCertificate, ca_ref: str) -> str:
         row = _find_managed(await client.search_certificates(), "descr", _cert_descr(certificate))
         if row is not None:
-            ref = str(row.get("refid") or row.get("uuid") or "")
+            ref: str | None = str(row.get("refid") or row.get("uuid") or "")
             if ref:
                 certificate.cert_ref = ref
                 return ref
@@ -1288,11 +1293,13 @@ class VpnStatusService:
         for tunnel in tunnels:
             endpoints: list[VpnEndpointStatus] = []
             status = TunnelStatus.DOWN
-            for device_id in (tunnel.local_device_id, tunnel.remote_device_id):
-                if device_id is None:
+            for endpoint_device_id in (tunnel.local_device_id, tunnel.remote_device_id):
+                if endpoint_device_id is None:
                     continue
-                snapshot = snapshots.get(device_id) or {"error": "device not polled"}
-                endpoint = self._endpoint_status(tunnel, device_id, names.get(device_id), snapshot)
+                snapshot = snapshots.get(endpoint_device_id) or {"error": "device not polled"}
+                endpoint = self._endpoint_status(
+                    tunnel, endpoint_device_id, names.get(endpoint_device_id), snapshot
+                )
                 endpoints.append(endpoint)
                 if endpoint.state == TunnelStatus.ACTIVE.value:
                     status = TunnelStatus.ACTIVE

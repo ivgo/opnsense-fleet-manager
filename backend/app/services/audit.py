@@ -193,7 +193,7 @@ class EventStoreService:
             )
         ).scalar_one_or_none()
         sequence = (last.sequence + 1) if last else 1
-        previous_hash = last.event_hash if last else "GENESIS"
+        previous_hash = (last.event_hash if last else None) or "GENESIS"
         body = {
             "event_id": event.event_id,
             "event_type": event.event_type,

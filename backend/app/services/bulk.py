@@ -146,11 +146,11 @@ class BulkDeviceService:
         windows = await self.uow.maintenance.active_at(now)
         target_ids = {str(device.id) for device in devices}
         disabled: set[str] = set()
-        for window in windows:
-            window_ids = {str(item) for item in (window.target_ids or [])}
-            if window.target_type == MaintenanceTarget.FLEET or window_ids & target_ids:
-                window.enabled = False
-                disabled.add(str(window.id))
+        for active_window in windows:
+            window_ids = {str(item) for item in (active_window.target_ids or [])}
+            if active_window.target_type == MaintenanceTarget.FLEET or window_ids & target_ids:
+                active_window.enabled = False
+                disabled.add(str(active_window.id))
         await self.session.flush()
         message = f"Disabled {len(disabled)} maintenance window(s)" if disabled else "No active window"
         results.extend(

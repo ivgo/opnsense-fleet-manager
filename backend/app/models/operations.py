@@ -48,7 +48,7 @@ class Task(UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampMixin, Base):
         SAEnum(TaskKind, native_enum=False, length=32), default=TaskKind.CUSTOM, nullable=False
     )
     cron: Mapped[str] = mapped_column(String(64), default="0 2 * * *", nullable=False)
-    payload: Mapped[dict] = mapped_column(MutableDict.as_mutable(JSONB), default=dict)
+    payload: Mapped[dict] = mapped_column(MutableDict.as_mutable(JSONB()), default=dict)
     enabled: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     last_run_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     next_run_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -68,7 +68,7 @@ class Job(UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampMixin, Base):
         SAEnum(JobStatus, native_enum=False, length=16), default=JobStatus.PENDING, nullable=False
     )
     progress: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
-    params: Mapped[dict] = mapped_column(MutableDict.as_mutable(JSONB), default=dict)
+    params: Mapped[dict] = mapped_column(MutableDict.as_mutable(JSONB()), default=dict)
     result: Mapped[dict | None] = mapped_column(JSONB)
     error: Mapped[str | None] = mapped_column(Text)
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -109,8 +109,8 @@ class AlertRule(UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampMixin, Base):
         SAEnum(AlertSeverity, native_enum=False, length=16), default=AlertSeverity.WARNING, nullable=False
     )
     enabled: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
-    device_selector: Mapped[dict] = mapped_column(MutableDict.as_mutable(JSONB), default=dict)
-    channels: Mapped[list] = mapped_column(MutableList.as_mutable(JSONB), default=list)
+    device_selector: Mapped[dict] = mapped_column(MutableDict.as_mutable(JSONB()), default=dict)
+    channels: Mapped[list] = mapped_column(MutableList.as_mutable(JSONB()), default=list)
 
 
 class Alert(UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampMixin, Base):
@@ -133,7 +133,7 @@ class Alert(UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampMixin, Base):
     status: Mapped[AlertStatus] = mapped_column(
         SAEnum(AlertStatus, native_enum=False, length=16), default=AlertStatus.FIRING, nullable=False
     )
-    labels: Mapped[dict] = mapped_column(MutableDict.as_mutable(JSONB), default=dict)
+    labels: Mapped[dict] = mapped_column(MutableDict.as_mutable(JSONB()), default=dict)
     starts_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     ends_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     acknowledged_by: Mapped[uuid.UUID | None] = mapped_column(PGUUID(as_uuid=True), ForeignKey("users.id"))
@@ -159,9 +159,9 @@ class Notification(UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampMixin, Base)
     read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     action_url: Mapped[str | None] = mapped_column(String(512))
     #: Per-channel delivery outcome, e.g. ``{"slack:...": {"status": "sent"}}``.
-    delivery: Mapped[dict] = mapped_column(MutableDict.as_mutable(JSONB), default=dict)
+    delivery: Mapped[dict] = mapped_column(MutableDict.as_mutable(JSONB()), default=dict)
     delivered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    metadata_: Mapped[dict] = mapped_column("metadata", MutableDict.as_mutable(JSONB), default=dict)
+    metadata_: Mapped[dict] = mapped_column("metadata", MutableDict.as_mutable(JSONB()), default=dict)
 
 
 class MaintenanceWindow(UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampMixin, Base):
@@ -181,7 +181,7 @@ class MaintenanceWindow(UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampMixin, 
         nullable=False,
     )
     #: Device, site or group UUIDs as strings; empty for a fleet-wide window.
-    target_ids: Mapped[list] = mapped_column(MutableList.as_mutable(JSONB), default=list)
+    target_ids: Mapped[list] = mapped_column(MutableList.as_mutable(JSONB()), default=list)
     silence_alerts: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     silence_notifications: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     created_by: Mapped[uuid.UUID | None] = mapped_column(PGUUID(as_uuid=True), ForeignKey("users.id"))
@@ -202,7 +202,7 @@ class Report(UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampMixin, Base):
     )
     period_start: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     period_end: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
-    params: Mapped[dict] = mapped_column(MutableDict.as_mutable(JSONB), default=dict)
+    params: Mapped[dict] = mapped_column(MutableDict.as_mutable(JSONB()), default=dict)
     storage_key: Mapped[str | None] = mapped_column(String(512))
     size_bytes: Mapped[int | None] = mapped_column(Integer)
     checksum_sha256: Mapped[str | None] = mapped_column(String(64))

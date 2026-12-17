@@ -49,14 +49,14 @@ async def _generate_existing(session: AsyncSession, report_id: str) -> dict[str,
 
 async def _run(session: AsyncSession, tenant_id: uuid.UUID | None, params: dict[str, Any]) -> dict[str, Any]:
     if params.get("report_id"):
-        generated = [await _generate_existing(session, str(params["report_id"]))]
+        generated: list[dict[str, Any]] = [await _generate_existing(session, str(params["report_id"]))]
         return {"reports": generated, "count": len(generated)}
 
     kind = _kind(params)
     period_days = int(params.get("period_days") or 7)
     extra = params.get("report_params")
     payload_params = dict(extra) if isinstance(extra, dict) else {}
-    generated: list[dict[str, Any]] = []
+    generated = []
 
     for tid in await resolve_tenants(session, tenant_id):
         service = ReportService(session, tid)

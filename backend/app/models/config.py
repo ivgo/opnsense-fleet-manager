@@ -45,10 +45,10 @@ class Template(UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampMixin, SoftDelet
     parent_id: Mapped[uuid.UUID | None] = mapped_column(
         PGUUID(as_uuid=True), ForeignKey("templates.id", ondelete="SET NULL")
     )
-    body: Mapped[dict] = mapped_column(MutableDict.as_mutable(JSONB), default=dict)
+    body: Mapped[dict] = mapped_column(MutableDict.as_mutable(JSONB()), default=dict)
     version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
-    variables: Mapped[dict] = mapped_column(MutableDict.as_mutable(JSONB), default=dict)
+    variables: Mapped[dict] = mapped_column(MutableDict.as_mutable(JSONB()), default=dict)
 
     parent: Mapped[Template | None] = relationship(remote_side="Template.id", lazy="noload")
 
@@ -82,7 +82,7 @@ class FirewallRule(UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampMixin, SoftD
     log: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     enabled: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     order_index: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
-    tags: Mapped[list] = mapped_column(MutableList.as_mutable(JSONB), default=list)
+    tags: Mapped[list] = mapped_column(MutableList.as_mutable(JSONB()), default=list)
     version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
     created_by: Mapped[uuid.UUID | None] = mapped_column(PGUUID(as_uuid=True), ForeignKey("users.id"))
     source_policy_id: Mapped[uuid.UUID | None] = mapped_column(
@@ -103,7 +103,7 @@ class Alias(UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampMixin, SoftDeleteMi
     name: Mapped[str] = mapped_column(String(64), nullable=False)
     description: Mapped[str | None] = mapped_column(Text)
     type: Mapped[AliasType] = mapped_column(SAEnum(AliasType, native_enum=False, length=16), nullable=False)
-    content: Mapped[list] = mapped_column(MutableList.as_mutable(JSONB), default=list)
+    content: Mapped[list] = mapped_column(MutableList.as_mutable(JSONB()), default=list)
     enabled: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     created_by: Mapped[uuid.UUID | None] = mapped_column(PGUUID(as_uuid=True), ForeignKey("users.id"))
 
@@ -205,11 +205,11 @@ class DhcpScope(UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampMixin, SoftDele
     pool_start: Mapped[str] = mapped_column(String(64), nullable=False)
     pool_end: Mapped[str] = mapped_column(String(64), nullable=False)
     gateway: Mapped[str | None] = mapped_column(String(64))
-    dns_servers: Mapped[list] = mapped_column(MutableList.as_mutable(JSONB), default=list)
+    dns_servers: Mapped[list] = mapped_column(MutableList.as_mutable(JSONB()), default=list)
     domain_name: Mapped[str | None] = mapped_column(String(255))
     lease_time_seconds: Mapped[int] = mapped_column(Integer, default=86400, nullable=False)
     enabled: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
-    options: Mapped[dict] = mapped_column(MutableDict.as_mutable(JSONB), default=dict)
+    options: Mapped[dict] = mapped_column(MutableDict.as_mutable(JSONB()), default=dict)
     created_by: Mapped[uuid.UUID | None] = mapped_column(PGUUID(as_uuid=True), ForeignKey("users.id"))
 
 

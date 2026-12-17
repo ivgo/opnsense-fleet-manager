@@ -49,8 +49,8 @@ class Tenant(UUIDPrimaryKeyMixin, TimestampMixin, SoftDeleteMixin, Base):
     )
     device_limit: Mapped[int] = mapped_column(Integer, default=1000, nullable=False)
     contact_email: Mapped[str | None] = mapped_column(String(255))
-    settings: Mapped[dict] = mapped_column(MutableDict.as_mutable(JSONB), default=dict)
-    labels: Mapped[list] = mapped_column(MutableList.as_mutable(JSONB), default=list)
+    settings: Mapped[dict] = mapped_column(MutableDict.as_mutable(JSONB()), default=dict)
+    labels: Mapped[list] = mapped_column(MutableList.as_mutable(JSONB()), default=list)
 
     users: Mapped[list[User]] = relationship(
         back_populates="tenant", cascade="all, delete-orphan", lazy="noload"
@@ -82,13 +82,13 @@ class User(UUIDPrimaryKeyMixin, TimestampMixin, SoftDeleteMixin, Base):
     is_superadmin: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     mfa_enabled: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     mfa_secret_encrypted: Mapped[str | None] = mapped_column(String(512))
-    mfa_backup_codes: Mapped[list] = mapped_column(MutableList.as_mutable(JSONB), default=list)
+    mfa_backup_codes: Mapped[list] = mapped_column(MutableList.as_mutable(JSONB()), default=list)
     mfa_confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     failed_login_attempts: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     password_changed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    preferences: Mapped[dict] = mapped_column(MutableDict.as_mutable(JSONB), default=dict)
+    preferences: Mapped[dict] = mapped_column(MutableDict.as_mutable(JSONB()), default=dict)
 
     tenant: Mapped[Tenant | None] = relationship(back_populates="users", lazy="joined")
     roles: Mapped[list[Role]] = relationship(secondary=user_roles, back_populates="users", lazy="selectin")
@@ -104,7 +104,7 @@ class Role(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     name: Mapped[str] = mapped_column(String(100), nullable=False)
     description: Mapped[str | None] = mapped_column(Text)
     is_system: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
-    permissions: Mapped[list] = mapped_column(MutableList.as_mutable(JSONB), default=list)
+    permissions: Mapped[list] = mapped_column(MutableList.as_mutable(JSONB()), default=list)
 
     users: Mapped[list[User]] = relationship(secondary=user_roles, back_populates="roles", lazy="noload")
 
@@ -155,7 +155,7 @@ class ApiKey(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     name: Mapped[str] = mapped_column(String(255), nullable=False)
     key_prefix: Mapped[str] = mapped_column(String(16), nullable=False, index=True)
     key_hash: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
-    scopes: Mapped[list] = mapped_column(MutableList.as_mutable(JSONB), default=list)
+    scopes: Mapped[list] = mapped_column(MutableList.as_mutable(JSONB()), default=list)
     expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

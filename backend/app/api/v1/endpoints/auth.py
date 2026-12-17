@@ -72,33 +72,44 @@ def _current_user(outcome: LoginOutcome) -> CurrentUser | None:
     )
 
 
-def _set_auth_cookies(response: Response, access_token: str, refresh_token: str, expires_in: int) -> None:
+def _set_auth_cookies(
+    response: Response, access_token: str, refresh_token: str | None, expires_in: int
+) -> None:
     """Set HttpOnly Secure SameSite cookies for tokens."""
-    cookie_settings = {
-        "httponly": True,
-        "secure": settings.ENVIRONMENT == "production",
-        "samesite": "lax",  # Use lax for cross-site navigation during login
-        "path": "/",
-        "max_age": expires_in,
-    }
-    response.set_cookie(key="ofme_access_token", value=access_token, **cookie_settings)
+    secure = settings.ENVIRONMENT == "production"
+    response.set_cookie(
+        key="ofme_access_token",
+        value=access_token,
+        httponly=True,
+        secure=secure,
+        samesite="lax",  # Use lax for cross-site navigation during login
+        path="/",
+        max_age=expires_in,
+    )
     # Refresh token with longer expiry
-    refresh_settings = {**cookie_settings, "max_age": settings.REFRESH_TOKEN_EXPIRE_DAYS * 86400}
-    response.set_cookie(key="ofme_refresh_token", value=refresh_token, **refresh_settings)
+    if refresh_token is not None:
+        response.set_cookie(
+            key="ofme_refresh_token",
+            value=refresh_token,
+            httponly=True,
+            secure=secure,
+            samesite="lax",
+            path="/",
+            max_age=settings.REFRESH_TOKEN_EXPIRE_DAYS * 86400,
+        )
 
 
 def _clear_auth_cookies(response: Response) -> None:
     """Clear auth cookies on logout."""
-    cookie_settings = {
-        "httponly": True,
-        "secure": settings.ENVIRONMENT == "production",
-        "samesite": "lax",
-        "path": "/",
-        "max_age": 0,
-        "expires": 0,
-    }
-    response.delete_cookie(key="ofme_access_token", **cookie_settings)
-    response.delete_cookie(key="ofme_refresh_token", **cookie_settings)
+    secure = settings.ENVIRONMENT == "production"
+    for key in ("ofme_access_token", "ofme_refresh_token"):
+        response.delete_cookie(
+            key=key,
+            path="/",
+            secure=secure,
+            httponly=True,
+            samesite="lax",
+        )
 
 
 def _response(outcome: LoginOutcome, response: Response) -> LoginResponse:
@@ -190,9 +201,7 @@ async def refresh(
     ip: ClientIP,
 ) -> TokenPair:
     # Try to get refresh token from cookie if not in body
-    refresh_token = payload.refresh_token
-    if not refresh_token:
-        refresh_token = request.cookies.get("ofme_refresh_token")
+    refresh_token: str | None = payload.refresh_token or request.cookies.get("ofme_refresh_token")
     if not refresh_token:
         raise AuthenticationError("Missing refresh token")
 

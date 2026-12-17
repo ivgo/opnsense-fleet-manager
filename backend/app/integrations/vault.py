@@ -104,6 +104,7 @@ class VaultSecretBackend(SecretBackend):
                 raise RuntimeError(f"Vault write failed: {e}") from e
         else:
             # Fallback to HTTP
+            assert self._http_client is not None
             response = await self._http_client.post(f"/v1/{self.mount}/data/{path}", json={"data": values})
             if response.status_code >= 400:
                 log.error("vault.write_failed", path=path, status=response.status_code)
@@ -135,6 +136,7 @@ class VaultSecretBackend(SecretBackend):
                 raise RuntimeError(f"Vault read failed: {e}") from e
         else:
             # Fallback to HTTP
+            assert self._http_client is not None
             response = await self._http_client.get(f"/v1/{self.mount}/data/{path}")
             if response.status_code == 404:
                 return None
@@ -157,6 +159,7 @@ class VaultSecretBackend(SecretBackend):
                 log.error("vault.delete_failed", path=path, error=str(e))
                 raise RuntimeError(f"Vault delete failed: {e}") from e
         else:
+            assert self._http_client is not None
             await self._http_client.delete(f"/v1/{self.mount}/metadata/{path}")
 
     async def close(self) -> None:

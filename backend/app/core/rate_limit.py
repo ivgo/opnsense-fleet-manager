@@ -124,13 +124,14 @@ class RateLimiter:
                 client = Redis.from_url(settings.REDIS_URL, decode_responses=True)
                 await client.ping()
                 self._client = client
-                self._backend = RedisCounter(client)
+                backend: CounterBackend = RedisCounter(client)
                 log.info("ratelimit.backend_ready", backend="redis")
             except Exception as exc:  # noqa: BLE001 - in-process fallback is intentional
                 self._degraded = True
                 log.warning("ratelimit.redis_unavailable", error=str(exc), fallback="memory")
-                self._backend = MemoryCounter()
-            return self._backend
+                backend = MemoryCounter()
+            self._backend = backend
+            return backend
 
     async def hit(self, key: str, *, limit: int, window: int) -> tuple[bool, int, int]:
         """Register one request.

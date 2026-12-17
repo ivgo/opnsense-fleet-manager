@@ -7,6 +7,7 @@ unit-tested without a database.
 
 from __future__ import annotations
 
+import builtins
 import uuid
 from datetime import UTC, datetime
 
@@ -72,7 +73,7 @@ class MaintenanceWindowService:
         windows, _ = await self.uow.maintenance.list(sort="starts_at", order="desc")
         return [_as_out(window, now) for window in windows]
 
-    async def active(self) -> list[MaintenanceWindowOut]:
+    async def active(self) -> builtins.list[MaintenanceWindowOut]:
         now = datetime.now(UTC)
         return [_as_out(window, now) for window in await self.uow.maintenance.active_at(now)]
 

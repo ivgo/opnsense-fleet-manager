@@ -6,6 +6,7 @@ import asyncio
 import smtplib
 import uuid
 from email.message import EmailMessage
+from typing import Any
 
 import httpx
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -153,7 +154,7 @@ class NotificationService:
         self, url: str, title: str, message: str, severity: AlertSeverity, action_url: str | None
     ) -> None:
         color = {"info": "#2196f3", "warning": "#ff9800", "critical": "#f44336"}[severity.value]
-        blocks = [
+        blocks: list[dict[str, Any]] = [
             {"type": "section", "text": {"type": "mrkdwn", "text": f"*{title}*\n{message}"}},
         ]
         if action_url:

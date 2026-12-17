@@ -46,8 +46,8 @@ class Site(UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampMixin, SoftDeleteMix
     latitude: Mapped[float | None] = mapped_column(Float)
     longitude: Mapped[float | None] = mapped_column(Float)
     timezone: Mapped[str] = mapped_column(String(64), default="UTC", nullable=False)
-    contact_info: Mapped[dict] = mapped_column(MutableDict.as_mutable(JSONB), default=dict)
-    metadata_: Mapped[dict] = mapped_column("metadata", MutableDict.as_mutable(JSONB), default=dict)
+    contact_info: Mapped[dict] = mapped_column(MutableDict.as_mutable(JSONB()), default=dict)
+    metadata_: Mapped[dict] = mapped_column("metadata", MutableDict.as_mutable(JSONB()), default=dict)
 
     devices: Mapped[list[Device]] = relationship(back_populates="site", lazy="noload")
 
@@ -64,7 +64,7 @@ class DeviceGroup(UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampMixin, SoftDe
     template_id: Mapped[uuid.UUID | None] = mapped_column(
         PGUUID(as_uuid=True), ForeignKey("templates.id", ondelete="SET NULL")
     )
-    labels: Mapped[list] = mapped_column(MutableList.as_mutable(JSONB), default=list)
+    labels: Mapped[list] = mapped_column(MutableList.as_mutable(JSONB()), default=list)
 
     parent: Mapped[DeviceGroup | None] = relationship(remote_side="DeviceGroup.id", lazy="noload")
     devices: Mapped[list[Device]] = relationship(back_populates="group", lazy="noload")
@@ -107,8 +107,8 @@ class Device(UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampMixin, SoftDeleteM
     is_ha: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     ha_role: Mapped[HARole | None] = mapped_column(SAEnum(HARole, native_enum=False, length=16))
     ha_group_id: Mapped[uuid.UUID | None] = mapped_column(PGUUID(as_uuid=True))
-    tags: Mapped[list] = mapped_column(MutableList.as_mutable(JSONB), default=list)
-    metadata_: Mapped[dict] = mapped_column("metadata", MutableDict.as_mutable(JSONB), default=dict)
+    tags: Mapped[list] = mapped_column(MutableList.as_mutable(JSONB()), default=list)
+    metadata_: Mapped[dict] = mapped_column("metadata", MutableDict.as_mutable(JSONB()), default=dict)
     certificate_serial: Mapped[str | None] = mapped_column(String(128))
     last_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     last_heartbeat_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

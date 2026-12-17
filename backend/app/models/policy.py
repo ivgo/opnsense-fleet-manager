@@ -58,7 +58,7 @@ class GitRepository(UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampMixin, Soft
     last_sync_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     last_commit_sha: Mapped[str | None] = mapped_column(String(40))
     status: Mapped[str] = mapped_column(String(32), default="active", nullable=False)
-    settings: Mapped[dict] = mapped_column(MutableDict.as_mutable(JSONB), default=dict)
+    settings: Mapped[dict] = mapped_column(MutableDict.as_mutable(JSONB()), default=dict)
 
     policies: Mapped[list[Policy]] = relationship(back_populates="repository", lazy="noload")
 
@@ -88,9 +88,9 @@ class Policy(UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampMixin, SoftDeleteM
         SAEnum(PolicyStatus, native_enum=False, length=32), default=PolicyStatus.DRAFT, nullable=False
     )
     description: Mapped[str | None] = mapped_column(Text)
-    target_selector: Mapped[dict] = mapped_column(MutableDict.as_mutable(JSONB), default=dict)
+    target_selector: Mapped[dict] = mapped_column(MutableDict.as_mutable(JSONB()), default=dict)
     validated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    validation_errors: Mapped[list] = mapped_column(MutableList.as_mutable(JSONB), default=list)
+    validation_errors: Mapped[list] = mapped_column(MutableList.as_mutable(JSONB()), default=list)
     created_by: Mapped[uuid.UUID | None] = mapped_column(PGUUID(as_uuid=True), ForeignKey("users.id"))
 
     repository: Mapped[GitRepository | None] = relationship(back_populates="policies", lazy="joined")
@@ -112,12 +112,12 @@ class PolicyDeployment(UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampMixin, B
         default=DeploymentStatus.PENDING,
         nullable=False,
     )
-    plan: Mapped[dict] = mapped_column(MutableDict.as_mutable(JSONB), default=dict)
+    plan: Mapped[dict] = mapped_column(MutableDict.as_mutable(JSONB()), default=dict)
     #: Materialised desired state captured at deploy time so a later rollback can
     #: replay the exact rule/NAT set instead of only changing the status.
-    snapshot: Mapped[dict] = mapped_column(MutableDict.as_mutable(JSONB), default=dict)
-    target_device_ids: Mapped[list] = mapped_column(MutableList.as_mutable(JSONB), default=list)
-    results: Mapped[list] = mapped_column(MutableList.as_mutable(JSONB), default=list)
+    snapshot: Mapped[dict] = mapped_column(MutableDict.as_mutable(JSONB()), default=dict)
+    target_device_ids: Mapped[list] = mapped_column(MutableList.as_mutable(JSONB()), default=list)
+    results: Mapped[list] = mapped_column(MutableList.as_mutable(JSONB()), default=list)
     logs: Mapped[str | None] = mapped_column(Text)
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -138,7 +138,7 @@ class DriftReport(UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampMixin, Base):
     status: Mapped[DriftStatus] = mapped_column(
         SAEnum(DriftStatus, native_enum=False, length=32), default=DriftStatus.OPEN, nullable=False
     )
-    differences: Mapped[list] = mapped_column(MutableList.as_mutable(JSONB), default=list)
+    differences: Mapped[list] = mapped_column(MutableList.as_mutable(JSONB()), default=list)
     desired_hash: Mapped[str | None] = mapped_column(String(64))
     actual_hash: Mapped[str | None] = mapped_column(String(64))
     detected_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
@@ -156,7 +156,7 @@ class ChangeRequest(UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampMixin, Base
     type: Mapped[ChangeType] = mapped_column(SAEnum(ChangeType, native_enum=False, length=32), nullable=False)
     resource_type: Mapped[str | None] = mapped_column(String(64))
     resource_id: Mapped[uuid.UUID | None] = mapped_column(PGUUID(as_uuid=True))
-    payload: Mapped[dict] = mapped_column(MutableDict.as_mutable(JSONB), default=dict)
+    payload: Mapped[dict] = mapped_column(MutableDict.as_mutable(JSONB()), default=dict)
     status: Mapped[ChangeStatus] = mapped_column(
         SAEnum(ChangeStatus, native_enum=False, length=32), default=ChangeStatus.PENDING, nullable=False
     )
@@ -168,7 +168,7 @@ class ChangeRequest(UUIDPrimaryKeyMixin, TenantScopedMixin, TimestampMixin, Base
         PGUUID(as_uuid=True), ForeignKey("users.id"), nullable=False
     )
     required_approvals: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
-    approvals: Mapped[list] = mapped_column(MutableList.as_mutable(JSONB), default=list)
+    approvals: Mapped[list] = mapped_column(MutableList.as_mutable(JSONB()), default=list)
     expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     applied_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     applied_by: Mapped[uuid.UUID | None] = mapped_column(PGUUID(as_uuid=True), ForeignKey("users.id"))

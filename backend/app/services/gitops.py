@@ -155,9 +155,9 @@ class PolicyValidator:
                 compiled["vpn"] = result["compiled"]
 
         if kind and kind not in {
-            DOC_KINDS[doc.get("kind")]
+            DOC_KINDS[str(doc["kind"])]
             for doc in documents
-            if isinstance(doc, dict) and doc.get("kind") in DOC_KINDS
+            if isinstance(doc, dict) and isinstance(doc.get("kind"), str) and doc["kind"] in DOC_KINDS
         }:
             warnings.append(
                 PolicyValidationIssue(
@@ -626,6 +626,7 @@ class DeploymentService:
             raise PolicyValidationError(
                 "Policy failed validation", details=[issue.model_dump() for issue in validation.errors]
             )
+        compiled = validation.compiled or {}
 
         if policy.environment == Environment.PRODUCTION and not dry_run:
             if change_request_id is None:
@@ -668,7 +669,7 @@ class DeploymentService:
         failures = 0
 
         if policy.kind == PolicyKind.FIREWALL:
-            rules = self._compile_rules(policy, validation.compiled.get("firewall", []))
+            rules = self._compile_rules(policy, compiled.get("firewall", []))
             if not dry_run:
                 await self._persist_rules(policy, targets, rules)
             for device in targets:
@@ -683,7 +684,7 @@ class DeploymentService:
                     results.append({"device_id": str(device.id), "success": False, "error": str(exc)})
 
         elif policy.kind == PolicyKind.NAT:
-            entries = validation.compiled.get("nat", [])
+            entries = compiled.get("nat", [])
             if not dry_run:
                 await self._persist_nat(policy, targets, entries)
             for device in targets:
@@ -698,7 +699,7 @@ class DeploymentService:
                     results.append({"device_id": str(device.id), "success": False, "error": str(exc)})
 
         elif policy.kind == PolicyKind.VLAN:
-            entries = validation.compiled.get("vlan", [])
+            entries = compiled.get("vlan", [])
             if not dry_run:
                 await self._persist_vlans(policy, targets, entries)
             for device in targets:
@@ -713,7 +714,7 @@ class DeploymentService:
                     results.append({"device_id": str(device.id), "success": False, "error": str(exc)})
 
         elif policy.kind == PolicyKind.VPN:
-            spec = validation.compiled.get("vpn") or {}
+            spec = compiled.get("vpn") or {}
             vpn_deployer = VpnPolicyDeployer(self.session, self.tenant_id, self.actor_id)
             for device in targets:
                 try:
@@ -728,7 +729,7 @@ class DeploymentService:
         if not dry_run:
             after = await self._capture_state(targets, policy.kind)
             if policy.kind == PolicyKind.VPN:
-                after = self._vpn_state(targets, validation.compiled.get("vpn") or {}, policy.name)
+                after = self._vpn_state(targets, compiled.get("vpn") or {}, policy.name)
             deployment.snapshot = {"before": before, "after": after}
 
         deployment.results = results
@@ -974,7 +975,7 @@ class DeploymentService:
 
         deployer = ConfigurationDeployer(self.session, self.tenant_id, self.actor_id)
         vpn_deployer = VpnPolicyDeployer(self.session, self.tenant_id, self.actor_id)
-        restored = {"rules": 0, "nat": 0, "vlans": 0, "vpn": 0, "errors": []}
+        restored: dict[str, Any] = {"rules": 0, "nat": 0, "vlans": 0, "vpn": 0, "errors": []}
 
         for raw_device_id, payload in (snapshot or {}).items():
             device = await self.uow.devices.get(uuid.UUID(str(raw_device_id)))

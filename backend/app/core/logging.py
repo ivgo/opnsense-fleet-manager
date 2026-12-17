@@ -6,6 +6,7 @@ import logging
 import sys
 import uuid
 from contextvars import ContextVar
+from typing import Any
 
 import structlog
 
@@ -34,7 +35,7 @@ def _add_context(_logger, _method, event_dict: dict) -> dict:
 def configure_logging() -> None:
     level = getattr(logging, _get_settings().LOG_LEVEL.upper(), logging.INFO)
 
-    shared_processors = [
+    shared_processors: list[Any] = [
         structlog.contextvars.merge_contextvars,
         structlog.stdlib.add_log_level,
         structlog.stdlib.add_logger_name,

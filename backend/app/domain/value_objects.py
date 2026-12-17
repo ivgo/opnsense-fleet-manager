@@ -83,7 +83,7 @@ class PortSet:
 
     @classmethod
     def parse(cls, spec: str | None) -> PortSet:
-        if spec in {None, "", "any"}:
+        if spec is None or spec in {"", "any"}:
             return cls(())
         return cls(tuple(PortRange.parse(part) for part in spec.split(",") if part.strip()))
 
@@ -117,7 +117,7 @@ class AddressSpec:
     def is_alias(self) -> bool:
         return bool(re.fullmatch(r"[A-Za-z0-9_]+", self.value)) and not self.is_any
 
-    def networks(self) -> list[ipaddress._BaseNetwork]:  # type: ignore[name-defined]
+    def networks(self) -> list[ipaddress.IPv4Network | ipaddress.IPv6Network]:
         if self.is_any:
             return [
                 ipaddress.ip_network("0.0.0.0/0"),
@@ -132,7 +132,7 @@ class AddressSpec:
             except ValueError:
                 return []
             candidates.append(f"{address}/{32 if address.version == 4 else 128}")
-        result = []
+        result: list[ipaddress.IPv4Network | ipaddress.IPv6Network] = []
         for candidate in candidates:
             try:
                 result.append(ipaddress.ip_network(candidate, strict=False))

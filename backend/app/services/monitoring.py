@@ -285,19 +285,18 @@ class DashboardService:
             .group_by(Site.id)
         )
         rows = (await self.session.execute(stmt)).all()
-        online = dict(
-            (
-                await self.session.execute(
-                    select(Device.site_id, func.count())
-                    .where(
-                        Device.tenant_id == self.tenant_id,
-                        Device.status == DeviceStatus.ONLINE,
-                        Device.deleted_at.is_(None),
-                    )
-                    .group_by(Device.site_id)
+        online_rows = (
+            await self.session.execute(
+                select(Device.site_id, func.count())
+                .where(
+                    Device.tenant_id == self.tenant_id,
+                    Device.status == DeviceStatus.ONLINE,
+                    Device.deleted_at.is_(None),
                 )
-            ).all()
-        )
+                .group_by(Device.site_id)
+            )
+        ).all()
+        online: dict[uuid.UUID | None, int] = {row[0]: int(row[1]) for row in online_rows}
         return [
             {
                 "id": site.id,
@@ -421,15 +420,14 @@ class MetricQueryService:
             if metric.recorded_at > entry["recorded_at"]:
                 entry["recorded_at"] = metric.recorded_at
 
-        names = dict(
-            (
-                await self.session.execute(
-                    select(Device.id, Device.name).where(
-                        Device.tenant_id == self.tenant_id, Device.deleted_at.is_(None)
-                    )
+        name_rows = (
+            await self.session.execute(
+                select(Device.id, Device.name).where(
+                    Device.tenant_id == self.tenant_id, Device.deleted_at.is_(None)
                 )
-            ).all()
-        )
+            )
+        ).all()
+        names: dict[uuid.UUID, str] = {row[0]: row[1] for row in name_rows}
         devices = [
             {**entry, "name": names.get(entry["device_id"], str(entry["device_id"]))}
             for entry in per_device.values()
