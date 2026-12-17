@@ -137,6 +137,7 @@ async def block_client(
     if not success:
         raise HTTPException(status_code=500, detail="Failed to block client")
 
+    await session.commit()
     return Message(message=f"Client {mac} blocked successfully")
 
 
@@ -159,6 +160,7 @@ async def pause_client(
     if not success:
         raise HTTPException(status_code=500, detail="Failed to pause client")
 
+    await session.commit()
     return Message(message=f"Client {mac} paused for {payload.minutes} minutes")
 
 
@@ -180,6 +182,7 @@ async def unblock_client(
     if not success:
         raise HTTPException(status_code=500, detail="Failed to unblock client")
 
+    await session.commit()
     return Message(message=f"Client {mac} unblocked successfully")
 
 
