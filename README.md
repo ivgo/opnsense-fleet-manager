@@ -187,7 +187,6 @@ make k8s-dry-run
 
 `make check` mirrors the `backend` and `frontend` jobs of
 `.github/workflows/ci.yml`. The `plugin`, `manifests` and `images` jobs need PHP,
-Helm or Docker and run only in CI. mypy stays advisory, as in CI: it reports
-errors but does not fail the run. `make test` and `make migrate-check` expect the
-PostgreSQL container from `make test-db`; the suite skips database-backed tests
-when it is unreachable.
+Helm or Docker and run only in CI. `make check` fails on mypy errors, as does
+CI. `make test` and `make migrate-check` expect the PostgreSQL container from
+`make test-db`; the suite skips database-backed tests when it is unreachable.

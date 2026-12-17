@@ -71,8 +71,7 @@ jobs:
         run: .venv/bin/ruff format --check app tests
 
       - name: mypy
-        # Static typing is advisory: the runtime contract is covered by pytest.
-        continue-on-error: true
+        # Static typing is required: type errors fail the pipeline.
         working-directory: backend
         run: .venv/bin/mypy app
 

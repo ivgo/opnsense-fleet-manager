@@ -115,13 +115,6 @@ fmt: ## Apply Ruff formatting and safe fixes
 typecheck: ## mypy over the backend application
 	cd $(BACKEND_DIR) && mypy app
 
-.PHONY: typecheck-advisory
-typecheck-advisory: ## Run mypy without failing on known errors (same as CI)
-	@cd $(BACKEND_DIR) && { \
-		command -v mypy >/dev/null || { echo "mypy not found: run 'make install' and activate $(VENV)"; exit 1; }; \
-		mypy app || echo "mypy: advisory check reported errors (same as CI)"; \
-	}
-
 .PHONY: test-db
 test-db: ## Start a disposable PostgreSQL for the test suite
 	-docker rm -f $(TEST_PG)
@@ -230,11 +223,10 @@ helm-template: ## Render the Helm chart to stdout
 k8s-dry-run: ## Client-side validation of the raw manifests
 	kubectl apply --dry-run=client -f deploy/k8s/
 
-# Mirrors the backend and frontend jobs of .github/workflows/ci.yml. mypy is
-# advisory in CI (continue-on-error) and stays advisory here. The plugin,
+# Mirrors the backend and frontend jobs of .github/workflows/ci.yml. The plugin,
 # manifests and images jobs need PHP, Helm or Docker and run only in CI.
 .PHONY: check
-check: lint typecheck-advisory openapi-check migrate-check test fe-lint fe-test fe-build ## Backend and frontend CI checks (mypy advisory)
+check: lint typecheck openapi-check migrate-check test fe-lint fe-test fe-build ## Backend and frontend CI checks
 
 .PHONY: clean
 clean: ## Remove local caches and build output
